@@ -28,7 +28,7 @@ function look(i){ const same=ui.info&&JSON.stringify(ui.info)===JSON.stringify(i
 // After a move of either player: is what was chosen still possible? Some moments ask for a choice by themselves
 function keepSel(){ if(!V||V.over||!G){ ui.sel=null; return; } if(!live()&&!(V===S&&canAct())){ ui.sel=null; return; } const w=V.cur, s=ui.sel, want=V.ph==='keeper'?'keeper':V.ph==='drop'?'drop':V.ph==='storm'?'storm':V.ask?V.ask.k:'';
   if(want){ if(!s||s.k!==want||s.w!==w||s.v!==V.v) ui.sel={k:want,w,v:V.v,s:'',i:want==='new'&&V.ask.h.length===1?0:null,r:null,m:want==='storm'?(V.P[w].bag?null:null):null}; return; }
-  if(!s||s.w!==w){ ui.sel=null; return; } if(s.k==='lamp'){ if(V.ph!=='lamp'||E.lampWhy(V,w,lampOf(s))) ui.sel=null; return; } if(s.k==='boat'){ if(V.ph!=='boat'||!E.boatSpots(V,w).includes(s.q)) ui.sel=null; return; } if(V.ph!=='take') ui.sel=null;
+  if(!s||s.w!==w||/^(keeper|drop|storm|any|new)$/.test(s.k)){ ui.sel=null; return; } if(s.k==='lamp'){ if(V.ph!=='lamp'||E.lampWhy(V,w,lampOf(s))) ui.sel=null; return; } if(s.k==='boat'){ if(V.ph!=='boat'||!E.boatSpots(V,w).includes(s.q)) ui.sel=null; return; } if(V.ph!=='take') ui.sel=null;
   else if(s.k==='use'&&!V.P[w].lamps.some(l=>l.p===s.p&&!l.u)||s.k==='take'&&!V.P[w].boats.some(b=>b.q===s.q&&!b.u)) ui.sel=null; }
 
 // the see-through lamp, boat or building that shows what the choice would do

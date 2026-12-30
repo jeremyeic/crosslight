@@ -55,6 +55,6 @@ with `tools/freeze.sh <folder>`, so work can go on meanwhile.
   problem reports; `tests/edges.py`: the awkward moments
 - `tests/taps.py`: whole games with real touches only, on six screen sizes and in Safari's engine; `tests/keys.py`: the keyboard
 - `tests/screens.py`: every screen size with the foldable iPhone's clock corner; `tests/appside.py`: the app's hooks and offline
-- `tests/quick.py`: taps while a move is still being acted out; `tests/grow.py`: the page turning and changing size
+- `tests/monkey.py`: random touches, buttons and keys through whole games; `tests/quick.py`: taps while a move is still being acted out; `tests/grow.py`: the page turning and changing size
 - `tests/look.py`, `tests/pages.py`: pictures of the page, every sheet and every step of the lessons
 - `tools/match.py`: how strong the computer is and how even the two seats are

@@ -19,7 +19,7 @@ class Dev:
         if LIVE: s.ctx.route('**/alert', lambda q: q.fulfill(status=200, body='{}', headers={'Access-Control-Allow-Origin': '*'}))
         s.ctx.add_init_script(('' if LIVE else f"self.__RELAY='http://127.0.0.1:{rel.server_address[1]}'; ") + f"if(!localStorage.getItem('crosslight.prefs')) localStorage.setItem('crosslight.prefs','{{{PREFS}{prefs}}}');"); s.open()
     def open(s, q=''):
-        s.p = s.ctx.new_page(); s.p.on('pageerror', lambda e: ERRS.append(f'{s.name}: {e} {(e.stack or "")[:300]}'))
+        s.p = s.ctx.new_page(); s.p.on('pageerror', lambda e: ERRS.append(f'{s.name}: {e} {(e.stack or "")[:900]}'))
         s.p.on('console', lambda m: m.type == 'error' and '404' not in m.text and 'WebGL' not in m.text and 'ERR_EMPTY_RESPONSE' not in m.text and 'ERR_CONNECTION' not in m.text and 'WebSocket' not in m.text and ERRS.append(f'{s.name}: {m.text}')); s.p.goto(URL + q); s.p.wait_for_function('()=>!!window.__CL')
     def ev(s, x): return s.p.evaluate('()=>{const X=window.__CL;return ' + x + '}')
     def wait(s, x, t=15):
@@ -39,7 +39,7 @@ def settle(*d, t=15):
     return False
 where = lambda *d: [x.ev('X.G&&X.S&&[X.G.moves.length,X.P.stateHash(X.S),X.playing,X.S.cur,X.G.mySeat]') for x in d]
 MOVE = 'X.act(X.AI.choose(X.S,1))'
-def play(devs, stop='false', watch=(), limit=200):
+def play(devs, stop='false', watch=(), limit=450):
     for k in range(limit):
         if not settle(*devs, *watch): check('devices agree on the way', False, where(*devs, *watch)); return k
         if devs[0].ev('!!X.S.over||' + stop): return k

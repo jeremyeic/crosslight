@@ -98,7 +98,7 @@ async function pump(){
   if(playing) return; playing=true; const t=tok;
   while(Q.length&&t===tok){
     if(document.hidden){ await seen(); if(t!==tok) return; if(Q.length>4){ V=Q[Q.length-5]; Q.splice(0,Q.length-4); WD.sync(model(V),{quiet:true}); } }
-    const was=V; V=Q.shift(); const f0=V.fx[0]; ui.act=f0&&f0.w&&f0.k!=='turn'?f0.w:null; ui.shows=pocketsOf(was); if(f0&&f0.k==='undo'){ WD.sync(model(V),{quiet:true}); ui.shows=null; } render(); aimView();
+    const was=V; V=Q.shift(); ui.sel=null; const f0=V.fx[0]; ui.act=f0&&f0.w&&f0.k!=='turn'?f0.w:null; ui.shows=pocketsOf(was); if(f0&&f0.k==='undo'){ WD.sync(model(V),{quiet:true}); ui.shows=null; } render(); aimView();
     for(const f of V.fx){ if(t!==tok) return; if(f.w&&f.k!=='turn') ui.act=f.w; if(f.k==='night'){ ui.act=null; seatView(); }
       const isle=ISLE[f.k]&&!pair()&&!hurry; if(isle&&(!ui.isle||ui.isle.w!==f.w)){ ui.isle={w:f.w,auto:true}; render(); aimView(); await wait(RM?0:620); if(t!==tok) return; }
       const c=!hurry&&CUE[f.k]&&CUE[f.k](f); if(c) snd(c[0],Object.assign({w:f.w},c[1])); const cap=CAP[f.k]&&CAP[f.k](f); if(cap){ ui.cap=cap; drawSay(); }
