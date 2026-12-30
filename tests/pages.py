@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, 'shots/pages'); os.makedirs(OUT, exist_ok=True)
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT)); threading.Thread(target=site.serve_forever, daemon=True).start()
+site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=os.environ.get('CL_SITE') or ROOT)); threading.Thread(target=site.serve_forever, daemon=True).start()
 want = sys.argv[1:] or ['sheets', 'guide', 'lessons']; errs = []
 import re; src = open(os.path.join(ROOT, 'tests/e2e.py')).read(); WANT = re.search(r'WANT = """(.*?)"""', src, re.S).group(1)
 with sync_playwright() as pw:

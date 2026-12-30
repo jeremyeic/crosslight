@@ -18,7 +18,7 @@ bad = 0
 with sync_playwright() as p:
     b = SC.webkit(p)
     for n in NAMES:
-        c = SC.context(b, n); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto('file://' + R + '/index.html'); pg.wait_for_function('()=>!!window.__CL'); pg.wait_for_timeout(1500); tiny = set()
+        c = SC.context(b, n); pg = c.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto('file://' + (os.environ.get('CL_SITE') or R) + '/index.html'); pg.wait_for_function('()=>!!window.__CL'); pg.wait_for_timeout(1500); tiny = set()
         for k, js in STEPS:
             try:
                 if k == 'game': pg.evaluate(js); js = None; pg.evaluate(PLAY, 60)

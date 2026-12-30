@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, 'shots/ui'); os.makedirs(OUT, exist_ok=True)
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT)); threading.Thread(target=site.serve_forever, daemon=True).start()
+site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=os.environ.get('CL_SITE') or ROOT)); threading.Thread(target=site.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{site.server_address[1]}/index.html'; VIEW = os.environ.get('VIEW', 'flat'); X = os.environ.get('X', '0')
 SIZES = {'phone': (390, 844), 'wide': (1280, 800), 'side': (844, 390), 'small': (375, 667)}
 want = sys.argv[1:] or ['phone', 'wide']; errs = []

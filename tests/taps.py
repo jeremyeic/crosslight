@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT)); threading.Thread(target=site.serve_forever, daemon=True).start(); URL = f'http://127.0.0.1:{site.server_address[1]}/index.html'
+site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=os.environ.get('CL_SITE') or ROOT)); threading.Thread(target=site.serve_forever, daemon=True).start(); URL = f'http://127.0.0.1:{site.server_address[1]}/index.html'
 sys.path.insert(0, os.path.join(ROOT, '..', 'games-ios', 'tests', 'desktop'))
 from screens import webkit
 SIZES = {'phone': (390, 844), 'small': (375, 667), 'land': (844, 390), 'duo': (951, 669), 'ipad': (834, 1194), 'desk': (1440, 900)}

@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.ins
 from mock_relay import RELAY, serve_relay
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT)); threading.Thread(target=site.serve_forever, daemon=True).start()
+site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=os.environ.get('CL_SITE') or ROOT)); threading.Thread(target=site.serve_forever, daemon=True).start()
 rel = serve_relay(0); LIVE = os.environ.get('LIVE') == '1'
 URL = 'https://jeremyeic.github.io/crosslight/index.html' if LIVE else f'http://127.0.0.1:{site.server_address[1]}/index.html'
 PACE = float(os.environ.get('PACE', '.7')); FAILS, ERRS = [], []

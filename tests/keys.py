@@ -6,7 +6,7 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); fails = []
 def check(n, ok, d=''): print(('ok   ' if ok else 'FAIL ') + n + ('' if ok else f'  {d}'), flush=True); ok or fails.append(n)
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome'); c = b.new_context(viewport={'width': 1280, 'height': 800}); c.add_init_script("localStorage.setItem('crosslight.prefs','{\"fast\":true,\"seen\":{\"intro\":1},\"view\":\"flat\",\"fx\":false,\"music\":false}')")
-    errs = []; pg = c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto('file://' + R + '/index.html'); pg.wait_for_function('()=>window.__CL'); pg.evaluate("__CL.DO.local()"); pg.wait_for_function('()=>__CL.live()&&!__CL.playing'); pg.wait_for_timeout(400)
+    errs = []; pg = c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto('file://' + (os.environ.get('CL_SITE') or R) + '/index.html'); pg.wait_for_function('()=>window.__CL'); pg.evaluate("__CL.DO.local()"); pg.wait_for_function('()=>__CL.live()&&!__CL.playing'); pg.wait_for_timeout(400)
     ev = pg.evaluate; sel = lambda: ev("(()=>{const s=__CL.ui.sel;return s&&{...s}})()"); key = lambda k: (pg.keyboard.press(k), pg.wait_for_timeout(120)); n = lambda: ev("__CL.G.moves.length"); ready = lambda: (pg.wait_for_function('()=>!__CL.playing&&__CL.live()'), pg.wait_for_timeout(80))
     seen = set(); L = ev("__CL.E.lampSpots(__CL.V,__CL.V.cur)")
     for _ in range(len(L)): key('ArrowRight'); seen.add((sel() or {}).get('p'))

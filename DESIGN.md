@@ -10,9 +10,11 @@ such things up.
 
 ## Words: one name per thing, always the same one
 lamp, beam, **crossing** (a water square where two of your own beams cross), boat, **place** (one of the 12 on the shore), **water square**, **goods**
-(wood, glass, coral; and pearls), **point**, **building**, kind (Home, Ship, Workshop, Garden, Tower), **island** (yours), **street** (a row of plots), plot, **dock**
+(wood, glass, coral; and pearls), **point**, **building**, kind (Home, Ship, Workshop, Garden, Tower), **island** (yours), **street** (a row of spaces; the code calls a space `plot`), **dock**
 (where one building waits), **store** (your goods), **fog**, **storm**, **shelter**, night. Plain, literal, short sentences. Say what to tap and what happens. No metaphors,
 no cute asides, no new names for things that have one. The user asked for exactly this: "Be very clear and simple".
+From a first-time reader (2026-12-29): never "1 good" (say "1 wood, glass or coral", or "1 piece of goods" when pearls count too); never "mixed" (say "all different"); a Ship is a
+building, a boat is what a player sends out; "straight across", never "opposite" or "facing"; "none", not "neither"; closed places get a cross, never the glow that means "tap here".
 
 ## The rules
 **Goal:** the most points when the game ends.
