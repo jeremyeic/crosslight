@@ -12,7 +12,8 @@ An original game: its places, buildings, goods, numbers, words, pictures, sounds
 - **Fog** covers one place on the shore. No lamp can go there tonight.
 - **Lamps**: in turns, three each. Not where a lamp stands, and not straight across the water from a lamp of the other player.
 - **Boats**: one goes to each square where two of your own beams cross.
-- **Use them** in any order: take goods, swap, sell, build on one of your three streets, or put a building on your dock for later.
+- **Use them**, both players at the same time, each in any order: take goods, swap, sell, build on one of your three streets, or put a
+  building on your dock for later. On a night when both can move a boat you take turns, and also on one shared device and by sound.
 - **Storm**: every third night you pay goods or lose points, or use a shelter.
 
 After 12 nights the points on buildings, full streets and powers are added up. A street full of one kind gives most.
@@ -54,6 +55,8 @@ with `tools/freeze.sh <folder>`, so work can go on meanwhile.
 - `tests/e2e.py` (needs Playwright): two devices, the table, seats, no internet, crossed take-backs, alerts, expansions, lessons,
   problem reports; `tests/edges.py`: the awkward moments; `tests/ending.py`: many
   endings on the iPhone Duo, clear of its clock
+- `tests/both_test.js`: both at once, in every order in time, ends like one after the other; `tests/both.py`: the same on two and three
+  real pages (no internet, a closed page, take-backs, an older copy with `OLD=<folder>`). `tests/both_find.js` makes its positions
 - `tests/taps.py`: whole games with real touches only, on six screen sizes and in Safari's engine; `tests/keys.py`: the keyboard
 - `tests/screens.py`: every screen size with the foldable iPhone's clock corner; `tests/appside.py`: the app's hooks and offline
 - `tests/monkey.py`: random touches, buttons and keys through whole games; `tests/quick.py`: taps while a move is still being acted out; `tests/grow.py`: the page turning and changing size

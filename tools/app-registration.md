@@ -19,7 +19,7 @@ What the iOS session needs once the website is live and tested. Port 47824 is re
 ```bash
     crosslight)  dir=crosslight;    src=src/crosslight.src.html; own=("$PY tests/all.py") ;;
 ```
-- Test player: `tools/bots/crosslight.js`, `crosslight.json`, `crosslight_standins.js`, to be copied to `tests/bots/`.
+- Test player: `tools/bots/crosslight.js`, `crosslight.json`, `crosslight_standins.js`, to be copied to `tests/bots/`. (`crosslight.js` changed when both players began to use lamps and boats at the same time: copy it again.)
 - One player against the computer works too; "2 players" is what the game is.
 - docs/LAYOUT.md sections 1 to 7 are done: the clock corner, big screens, the list, deleting, the app's sound switches, the one player name, and Report a problem (the shared block, unchanged). `tests/appside.py` and `tests/e2e.py report` check them.
 - Nothing is hidden between the players, so the table device may make any move.
