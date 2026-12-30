@@ -23,13 +23,15 @@ At the start goods lie on the corner squares and in the middle, buildings on the
 **You start** with 2 wood, 2 glass, 2 coral and 3 points. Whoever goes second in the first night gets 1 coral more. Chance decides who goes first; after
 that you take turns going first, night by night.
 
+**"Goods" to choose** ("1 good of your choice") are wood, glass or coral, never a pearl. A pearl counts in the store, and in a storm as any one good.
+Powers of the same sort add up: two powers that move a boat once a night move two boats, or one boat twice.
+
 **A night**
 1. **Fog.** It covers one place. Every night it moves on to the next place, clockwise. It starts at the first place after a corner, on a side chosen by chance.
 2. **Lamps.** The first player puts a lamp on a place, then the other, until both have put 3. A lamp can't go: in the fog; where a lamp stands; on the place
    straight across from the other player's lamp (your own is fine). Each lamp shines straight across the water: 3 squares.
-   If a player has no place left for a lamp, the other goes on; it hardly ever happens.
 3. **Boats.** Each player has 2 boats. They go to the squares where two of that player's own beams cross. Two lamps that face each other shine along the same line: that is not a crossing. If there are more crossings than boats (only with
-   expansions), the first player chooses squares for both boats, then the other. One boat to a square.
+   expansions), the first player chooses squares for both boats, then the other. One boat to a square: where both players' beams cross on the same square, the first player's boat gets it.
 4. **Take.** The first player uses their 3 lamps and 2 boats, in any order, and then ends their turn. Then the other does. Anything may be left unused. (A turn never ends by itself, so the last
    thing done can still be taken back. A player who has nothing to use is passed over.)
    - A lamp does what its place says (below).
@@ -37,7 +39,7 @@ that you take turns going first, night by night.
      a boat was sent to is always emptied, whatever you did with it. After a boat has been moved away from a square, that square keeps what it has.
    - A store holds 10 goods, pearls included. If you have more at the end of your turn, put some back until you have 10.
 5. **New things.** Each emptied square gets something new: a building where goods were, goods where a building was.
-6. **Storm**, at the end of nights 3, 6, 9 and 12. The four storms are known from the start. Each asks for goods or points; the first player pays first. A pearl counts as any one good. If you
+6. **Storm**, at the end of nights 3, 6, 9 and 12. The four storms are known from the start. Each asks for goods or points; the first player pays first. A pearl counts as any one good. Also when it asks for one kind or for different ones. If you
    have fewer points than asked, you lose what you have. A shelter pays for a whole storm.
 
 **The 12 places**
@@ -45,7 +47,7 @@ that you take turns going first, night by night.
 |---|---|
 | Wood Pier, Glass Beach, Coral Steps | take 1 of that |
 | Driftwood Bank | turn over the top goods card and take it |
-| Trading Post | swap up to 3 goods, one for one, for other goods (no pearls) |
+| Trading Post | swap up to 3 goods, one for one, for other goods (no pearls; you can't get back a kind you give) |
 | Market | sell goods worth 2 for 1 point, or worth 4 for 3 points (a pearl is worth 2) |
 | Ferry | move one unused boat to a square next to it (not diagonally) that has no boat and still has something in it. Your boat, before it takes |
 | Boatyard | build the building on your dock and pay for it; or throw it away and take 1 good of your choice |
@@ -68,11 +70,11 @@ Nothing is secret but the order of the two card piles. Used goods cards and thro
 |---|---|---|
 | 1 | Short game | 8 nights, streets of 3 and 4 plots (7 buildings end it), storms after nights 3 and 6 only |
 | 2 | Mixed shore | the 12 places lie in another order each game |
-| 4 | **Mirrors** | each has 3 mirrors for the whole game. When you put a lamp you may put a mirror on one of the squares its beam crosses: the beam turns left or right there and goes on to the edge. Used once, then gone. Each one left is 1 point |
+| 4 | **Mirrors** | each has 3 mirrors for the whole game. When you put a lamp you may put a mirror on one of the squares its beam crosses: the beam turns left or right there and goes on to the edge. A mirror can't send the beam straight out of the bay. Used once, then gone. Each one left is 1 point |
 | 8 | **Corner Lamps** | lamps may also stand on the 4 corners. They give nothing themselves, but shine diagonally. You can't face the other player's corner lamp either |
 | 16 | **Keepers** | each player is dealt 2 characters and plays one: a small gift at the start and a power for the whole game. The second player chooses first |
-| 32 | **Moonlight** | each night the moon shines on one water square (tonight's and tomorrow's are shown). A boat that takes there also gets the moon's gift: a good, a pearl or a point |
-| 64 | **Goals** | three goals for both. The first to reach one gets 4 points, the other can still get 2 |
+| 32 | **Moonlight** | each night the moon shines on one water square (tonight's and tomorrow's are shown). A boat that is used there also gets the moon's gift: a good, a pearl or a point, also when it leaves the building |
+| 64 | **Goals** | three goals for both, counted at any moment of the game (the short game leaves out two long ones). The first to reach one gets 4 points, the other can still get 2 |
 | 128 | **Far Islands** | 25 more buildings in the pile, with new powers |
 
 ## Look
@@ -95,6 +97,7 @@ Ink `#0e1a33`, night panel `#13213f`, paper `#fdf6e6`. Type: Young Serif for tit
 | `src/models.js` | every 3D thing: buildings, places, goods, lamps, boats | `MODELS` |
 | `src/world.js` | the 3D bay (three.js r170, global `THREE`) | `WORLD` |
 | `src/flat.js` | the same bay drawn flat (Canvas 2D): the Simple view, and where WebGL is missing | `FLAT` |
+| `src/words.js` | what every card, power, place and option does, in plain words, made from the engine's numbers. All texts read from it | `WORDS` |
 | `src/sfx.js` | sounds and music, made in code (Web Audio) | `SFX` |
 | `src/guide.js`, `src/lessons.js`, `src/deep.js` | guide, lessons, "Explain everything" | `GUIDE`, `LESSONS`, `DEEP` |
 | `src/ui1.js` ... | everything you touch | |

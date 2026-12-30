@@ -3,8 +3,8 @@ const P = (() => {
 const b36 = (n,w) => n.toString(36).padStart(w,'0'), UNDO_DEPTH = 80, SETS = 'a';      // which cards and numbers: a, the first ones. A copy that doesn't know the letter must wait for an update
 // Moves, at most 8 characters:
 //   k<0|1> keeper   l<place>[<square><l|r>] lamp, with a mirror   b<square> boat   a<place><what> use a lamp's place   f<from><to> the once-a-night boat power
-//   t<square><what> a boat takes   q<goods> the goods chosen   n<which><street|s|x> a new building   e end of turn   d<goods> put back   g<goods|s|b> pay in a storm   u take back
-const MOVE = /^(u|e|k[01]|l[0-9a-f]([0-8][lr])?|b[0-8]|a[0-9a-b][0-9a-z]{0,6}|f[0-8][0-8]|t[0-8]([0-2sx]|[wgc]{1,2})?|q[wgc]{1,2}|n[01][0-2sx]|d[wgcp]{1,7}|g([wgcp]{1,4}|s|b))$/;
+//   t<square><what> a boat takes   q<goods> the goods chosen   n<which><street|s|x> a new building   e end of turn   d<wood><glass><coral><pearls> put back, how many of each (0 to z)   g<goods|s|b> pay in a storm   u take back
+const MOVE = /^(u|e|k[01]|l[0-9a-f]([0-8][lr])?|b[0-8]|a[0-9a-b][0-9a-z]{0,6}|f[0-8][0-8]|t[0-8]([0-2sx]|[wgc]{1,2})?|q[wgc]{1,2}|n[01][0-2sx]|d[0-9a-z]{4}|g([wgcp]{1,4}|s|b))$/;
 // FNV-1a over everything that matters for play (not names, the log or what's on screen)
 const canonP = p => [p.w,p.g,p.c,p.p,p.s,p.isle,p.dock,p.bag,p.mirrors,p.keeper,p.goal,p.ferried,p.lamps.map(l=>[l.p,l.m,l.d,l.u?1:0]),p.boats.map(b=>[b.q,b.u?1:0])];
 function canon(S){ return JSON.stringify([S.x,S.rnd,S.night,S.first,S.cur,S.ph,S.fog,S.lay,S.water,S.deckG,S.deckH,S.outG,S.outH,S.storms,S.goals,S.ask,S.bell,canonP(S.P.A),canonP(S.P.B),S.over&&S.over.win]); }
@@ -15,7 +15,7 @@ const newGid = () => rand(5), cleanName = s => String(s||'').replace(/[^A-Za-z0-
 const row = r => r==='s'||r==='x'?r:String(r), unrow = c => c==='s'||c==='x'?c:+c;
 function encode(a){
   switch(a.t){
-    case 'keeper': return 'k'+a.i; case 'lamp': return 'l'+b36(a.p,1)+(a.m!=null?a.m+a.d:''); case 'boat': return 'b'+a.q; case 'end': return 'e'; case 'pick': return 'q'+a.s; case 'drop': return 'd'+a.s; case 'storm': return 'g'+a.s;
+    case 'keeper': return 'k'+a.i; case 'lamp': return 'l'+b36(a.p,1)+(a.m!=null?a.m+a.d:''); case 'boat': return 'b'+a.q; case 'end': return 'e'; case 'pick': return 'q'+a.s; case 'drop': return 'd'+[...'wgcp'].map(g=>b36([...a.s].filter(x=>x===g).length,1)).join(''); case 'storm': return 'g'+a.s;
     case 'ferry': return 'f'+a.a+a.b; case 'new': return 'n'+a.i+row(a.r); case 'take': return 't'+a.q+(a.r!=null?row(a.r):a.s||'');
     case 'place': return 'a'+b36(a.p,1)+(a.a!=null?''+a.a+a.b:a.r!=null?(a.i||0)+row(a.r)+(a.r==='x'?a.s:''):a.s||''); }
   throw new Error('Unencodable move'); }
@@ -23,7 +23,7 @@ function encode(a){
 function decode(c){
   if(!MOVE.test(c)||c==='u') throw new Error('Unknown move code '+c); const s=c.slice(1);
   switch(c[0]){
-    case 'k': return {t:'keeper',i:+s}; case 'l': return s.length>1?{t:'lamp',p:parseInt(s[0],36),m:+s[1],d:s[2]}:{t:'lamp',p:parseInt(s,36)}; case 'b': return {t:'boat',q:+s}; case 'e': return {t:'end'}; case 'q': return {t:'pick',s}; case 'd': return {t:'drop',s}; case 'g': return {t:'storm',s};
+    case 'k': return {t:'keeper',i:+s}; case 'l': return s.length>1?{t:'lamp',p:parseInt(s[0],36),m:+s[1],d:s[2]}:{t:'lamp',p:parseInt(s,36)}; case 'b': return {t:'boat',q:+s}; case 'e': return {t:'end'}; case 'q': return {t:'pick',s}; case 'd': return {t:'drop',s:[...'wgcp'].map((g,i)=>g.repeat(parseInt(s[i],36))).join('')}; case 'g': return {t:'storm',s};
     case 'f': return {t:'ferry',a:+s[0],b:+s[1]}; case 'n': return {t:'new',i:+s[0],r:unrow(s[1])};
     case 't': return s.length===1?{t:'take',q:+s}:/^[0-2sx]$/.test(s.slice(1))?{t:'take',q:+s[0],r:unrow(s[1])}:{t:'take',q:+s[0],s:s.slice(1)};
     case 'a': { const p=parseInt(s[0],36), z=s.slice(1); if(!z) return {t:'place',p}; if(/^[wgcp]+$/.test(z)) return {t:'place',p,s:z}; const m=/^([0-8])([0-8sx])([wgc]?)$/.exec(z); if(!m) throw new Error('Unknown move code '+c);

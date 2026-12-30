@@ -5,7 +5,6 @@ const {HOUSES,PLACES,KEEPERS,KINDS,RULE,GOODS} = E, pl = E.pl;
 const G = {w:'wood',g:'glass',c:'coral',p:'a pearl',s:'points'}, kinds = k => KINDS[k]+'s';
 // 'wwg' -> '2 wood and 1 glass', with a small picture in front of each when icons is on
 const goods = (s,icons) => !icons?E.words(s):(t=>{ const l=['w','g','c','p','s'].filter(k=>t[k]).map(k=>`{${GOODS[k]}} ${k==='p'||k==='s'?pl(t[k],GOODS[k]):t[k]+' '+GOODS[k]}`); return l.length>1?l.slice(0,-1).join(', ')+' and '+l[l.length-1]:l[0]||'nothing'; })(E.tally(s));
-const also = s => s==='?'?'1 more of the good you have the fewest of':goods(s);
 const street = (i,x) => { const l=x&E.OPT.short?RULE.shortPlots:RULE.plots; return `your street with ${l[Math.min(i,l.length-1)]} plots`; };
 // Every power, as [when, what]. when: 'now' at once and only once, 'always' from now on, 'end' when the game ends
 function parts(pw,x,own){ const o=[]; if(!pw) return o; const add=(k,t)=>o.push([k,t]);
@@ -13,9 +12,10 @@ function parts(pw,x,own){ const o=[]; if(!pw) return o; const add=(k,t)=>o.push(
   if(pw.night) add('always',`at the start of every night you get ${goods(pw.night)}.`);
   if(pw.cheap) add('always',`your ${kinds(pw.cheap[0])} cost 1 ${G[pw.cheap[1]]} less.`);
   if(pw.built) add('always',`each time you build ${own?'a':'another'} ${KINDS[pw.built[0]]}, you get ${goods(pw.built[1])}.`);
-  if(pw.row) add('always',`each time you build in ${street(pw.row[0],x)}, you get ${goods(pw.row[1])}.`);
-  if(pw.more) add('always',`each time you use your lamp at the ${PLACES[pw.more[0]].name}, you also get ${also(pw.more[1])}.`);
+  if(pw.row) add('always',`each time you build ${own?'a':'another'} building in ${street(pw.row[0],x)}, you get ${goods(pw.row[1])}.`);
+  if(pw.more) add('always',`each time you use your lamp at the ${PLACES[pw.more[0]].name}, you also get ${goods(pw.more[1])}.`);
   if(pw.catch) add('always',`each time a goods card gives you ${G[pw.catch[0]]}, you also get ${goods(pw.catch[1])}.`);
+  if(pw.dive) add('always',`you give nothing at the ${PLACES.pearl.name}.`);
   if(pw.store) add('always',`your store holds ${pw.store} more goods.`);
   if(pw.dock) add('always',`your dock holds ${pl(pw.dock,'more building','more buildings')}.`);
   if(pw.shelter) add('always',pw.shelter>4?'you never pay for a storm.':`a storm asks you for ${pl(pw.shelter,'good')} or ${pl(pw.shelter,'point')} less.`);
@@ -47,7 +47,7 @@ const OPTIONS = [
   {k:'mirrors',name:'Mirrors',      say:`Each of you has ${RULE.mirrors} mirrors. A mirror turns the beam of a lamp to the left or to the right.`,big:1},
   {k:'corners',name:'Corner Lamps', say:'Lamps may also stand on the 4 corners. From there they shine diagonally.',big:1},
   {k:'keepers',name:'Keepers',      say:'Each of you plays as one of 12 people, each with a power of their own.',big:1},
-  {k:'moon',   name:'Moonlight',    say:'Every night one water square has an extra gift for the boat that takes there.',big:1},
+  {k:'moon',   name:'Moonlight',    say:'Every night one water square has an extra gift for the boat that goes there.',big:1},
   {k:'goals',  name:'Goals',        say:`Three goals for both of you. The first to reach one gets ${RULE.goal[0]} points, the second ${RULE.goal[1]}.`,big:1},
   {k:'far',    name:'Far Islands',  say:`${E.HIDS.filter(h=>HOUSES[h].far).length} more buildings, with new powers.`,big:1},
 ];

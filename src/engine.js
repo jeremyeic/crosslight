@@ -29,13 +29,13 @@ const PLACES = {
   glass:  {name:'Glass Beach',    say:'Take 1 glass.'},
   coral:  {name:'Coral Steps',    say:'Take 1 coral.'},
   drift:  {name:'Driftwood Bank', say:'Turn over the top goods card and take it.'},
-  trade:  {name:'Trading Post',   say:'Swap up to 3 goods, one for one.'},
+  trade:  {name:'Trading Post',   say:'Swap up to 3 goods for other goods, one for one. No pearls.'},
   sell:   {name:'Market',         say:'Sell 2 goods for 1 point, or 4 goods for 3 points. A pearl counts as 2 goods.'},
-  ferry:  {name:'Ferry',          say:'Move one of your boats to a square next to it.'},
-  build:  {name:'Boatyard',       say:'Build the building on your dock, or throw it away and take 1 good.'},
-  look:   {name:'Post Office',    say:'Look at the top 2 building cards. Build one or put one on your dock.'},
+  ferry:  {name:'Ferry',          say:'Move a boat you haven’t used yet to a square next to it.'},
+  build:  {name:'Boatyard',       say:'Build the building on your dock. Or throw it away and take 1 good.'},
+  look:   {name:'Post Office',    say:'Look at 2 new buildings. Build one, put one on your dock, or take neither.'},
   bell:   {name:'Harbour Bell',   say:'Take 1 good of your choice. You go first tomorrow.'},
-  shelter:{name:'Storm Wall',     say:'Take a shelter. Use it later to pay for one storm.'},
+  shelter:{name:'Storm Wall',     say:'Take a shelter. It pays for one whole storm. You can have only 1.'},
   pearl:  {name:'Pearl Diver',    say:'Swap 1 good for 1 pearl.'},
 };
 const SHORE = ['wood','drift','glass','trade','sell','ferry','build','look','bell','shelter','pearl','coral'];
@@ -45,7 +45,7 @@ const DRIFT = ['ww','ww','gg','gg','cc','cc','wg','wg','gc','gc','cw','cw','wgc'
 
 // ---------- buildings: id: [name, cost, points, power]. The first letter of an id is its kind ----------
 // Powers. now: goods at once. night: goods at the start of every night. cheap [kind, good]: that kind costs one of that good less. more [place, goods]: when your lamp there is used.
-// catch [good, goods]: when a boat brings that good. built [kind, goods]: when you build that kind (later ones). row [street, goods]: when you build in that street (in a short game, which has no third street, the third means the second). store: room for more goods.
+// catch [good, goods]: when a goods card (from a boat or the Driftwood Bank) gives you that good, once for each card. dive: nothing to pay at the Pearl Diver. built [kind, goods]: when you build that kind (later ones). row [street, goods]: when you build in that street (in a short game, which has no third street, the third means the second). store: room for more goods.
 // shelter: storms ask that much less (9: nothing). fog: lamps may stand in the fog. face: lamps may face the other player's. ferry: once a night a boat may move one square. dock: room for more on the dock.
 // At the end: per [kind, points], full: points for each full street, plain: for each building without a power, all: for having all five kinds, most [kind, points]: for having more of them than the other player,
 // left [good, points]: for each one left ('*': for every 3 goods left), pair [kind, kind, points]: for each pair of the two.
@@ -97,7 +97,7 @@ const HIDS = Object.keys(HOUSES);
 
 // ---------- keepers: start: goods at the beginning, and a power of the same kind the buildings have ----------
 const KEEPERS = [
-  {id:'0', name:'Ada',   job:'Diver',       start:'p',   pw:{more:['pearl','?']}},
+  {id:'0', name:'Ada',   job:'Diver',       start:'p',   pw:{dive:1}},
   {id:'1', name:'Bruno', job:'Carpenter',   start:'w',   pw:{cheap:['h','w'],built:['h','s']}},
   {id:'2', name:'Celia', job:'Gardener',    start:'c',   pw:{cheap:['g','c'],built:['g','s']}},
   {id:'3', name:'Dov',   job:'Captain',     start:'w',   pw:{ferry:1}},
@@ -147,7 +147,7 @@ const plots = S => on(S,'short')?RULE.shortPlots:RULE.plots, nights = S => on(S,
 const stock = p => p.w+p.g+p.c+p.p;
 function powers(p){ const l=[]; for(const r of p.isle) for(const id of r) if(HOUSES[id].pw) l.push([id,HOUSES[id].pw]); if(p.keeper!=null) l.push(['k'+p.keeper,KEEPERS.find(k=>k.id===p.keeper).pw]); return l; }
 const has = (p,k) => powers(p).filter(x=>x[1][k]!=null).map(x=>x[1][k]), sum = l => l.reduce((a,b)=>a+b,0);
-const storeOf = p => RULE.store+sum(has(p,'store')), dockOf = p => RULE.dock+sum(has(p,'dock')), saves = p => sum(has(p,'shelter'));
+const storeOf = p => RULE.store+sum(has(p,'store')), dockOf = p => RULE.dock+sum(has(p,'dock')), saves = p => sum(has(p,'shelter')), ferryLeft = p => has(p,'ferry').length-p.ferried;
 // What a building costs this player now, as letters
 function costOf(p,id){ let c=HOUSES[id].cost; for(const [k,g] of has(p,'cheap')) if(k===id[0]&&c.includes(g)) c=c.replace(g,''); return c; }
 const tally = s => { const o={w:0,g:0,c:0,p:0,s:0}; for(const x of s) o[x]=(o[x]||0)+1; return o; };
@@ -179,20 +179,20 @@ function log(S,w,t){ if(!S.log) return; S.log.push({w,t,v:S.v,n:S.night}); if(S.
 // ---------- the start of a night ----------
 function dusk(S){
   S.night++; S.fog=(S.from+S.night-1)%12; S.ph='lamp'; S.cur=S.first; S.bell=null; S.fx.push({k:'night',n:S.night,fog:S.fog,first:S.first});
-  for(const w of ['A','B']){ const p=S.P[w]; p.lamps=[]; p.boats=[]; p.ferried=0; if(S.night>1) for(const [id,pw] of powers(p)) if(pw.night) gain(S,w,pw.night,id); }
   log(S,null,`Night ${S.night} begins. The fog covers the ${PLACES[S.lay[S.fog]].name}.`);
+  for(const w of ['A','B']){ const p=S.P[w]; p.lamps=[]; p.boats=[]; p.ferried=0; if(S.night>1) for(const [id,pw] of powers(p)) if(pw.night) gain(S,w,pw.night,id); }
 }
-function gain(S,w,s,src){ const p=S.P[w]; if(!s) return; for(const x of s) p[x]++; S.fx.push({k:'gain',w,s,src}); if(S.night>0) log(S,w,`gets ${words(s)}${src&&HOUSES[src]?` from the ${HOUSES[src].name}`:''}.`); }
+function gain(S,w,s,src){ const p=S.P[w]; if(!s) return; for(const x of s) p[x]++; S.fx.push({k:'gain',w,s,src}); if(S.night>0) log(S,w,`gets ${words(s)}${src&&HOUSES[src]?` from the ${HOUSES[src].name}`:src==='moon'?' from the moonlight':''}.`); }
 function lose(S,w,s,src){ const p=S.P[w]; if(!s) return; for(const x of s) p[x]--; S.fx.push({k:'lose',w,s,src}); }
 function draw(S,d){ const o=d==='deckG'?'outG':'outH'; if(!S[d].length){ if(!S[o].length) return null; S[d]=shuffle(S,S[o]); S[o]=[]; } S.shown++; return S[d].pop(); }
 
 // ---------- lamps ----------
 function lampWhy(S,w,a){
-  const p=S.P[w], o=S.P[opp(w)], n=a.p; if(!(n>=0&&n<16)) return 'That isn’t a place for a lamp'; if(n>11&&!on(S,'corners')) return 'Lamps can’t stand on the corners in this game';
+  const p=S.P[w], o=S.P[opp(w)], n=a.p; if(!Number.isInteger(n)||n<0||n>15) return 'That isn’t a place for a lamp'; if(n>11&&!on(S,'corners')) return 'Lamps can’t stand on the corners in this game';
   if(p.lamps.length>=RULE.lamps) return 'All your lamps are lit'; if(p.lamps.some(l=>l.p===n)) return 'Your own lamp is there already'; if(o.lamps.some(l=>l.p===n)) return 'The other player’s lamp is there';
   if(n===S.fog&&!has(p,'fog').length) return 'The fog covers this place tonight';
   if(o.lamps.some(l=>l.p===FACING[n])&&!has(p,'face').length) return 'It faces the other player’s lamp';
-  if(a.m!=null){ if(!p.mirrors) return 'You have no mirror left'; const b=beam({p:n}); if(!b.includes(a.m)||!'lr'.includes(a.d||'-')) return 'The mirror must stand in the beam'; if(beam({p:n,m:a.m,d:a.d}).length<=b.indexOf(a.m)+1) return 'The mirror would turn the beam out of the bay'; }
+  if(a.m!=null){ if(!on(S,'mirrors')) return 'There are no mirrors in this game'; if(!p.mirrors) return 'You have no mirror left'; const b=beam({p:n}); if(!b.includes(a.m)||a.d!=='l'&&a.d!=='r') return 'The mirror must stand in the beam'; if(beam({p:n,m:a.m,d:a.d}).length<=b.indexOf(a.m)+1) return 'The mirror would turn the beam out of the bay'; }
   return '';
 }
 const lampSpots = (S,w) => [...Array(16).keys()].filter(p=>!lampWhy(S,w,{p}));
@@ -214,22 +214,22 @@ const okRow = (S,p,i) => Number.isInteger(i)&&free(S,p).includes(i);
 function placeWhy(S,w,a){                                 // a lamp's place; a.p is where the lamp stands
   const p=S.P[w], l=p.lamps.find(l=>l.p===a.p&&!l.u); if(!l||a.p>11) return 'You have no lamp to use there'; const k=S.lay[a.p];
   switch(k){
-    case 'trade': { const s=a.s||''; if(s.length<2||s.length%2||s.length>2*RULE.swaps||![...s].every(x=>BASIC.includes(x))) return 'Choose 1 to 3 goods to swap'; const give=[...s].filter((_,i)=>i%2===0).join(''); for(let i=0;i<s.length;i+=2) if(s[i]===s[i+1]) return 'Swap a good for a different one'; return covers(p,give)?'':'You don’t have those goods'; }
+    case 'trade': { const s=a.s||''; if(s.length<2||s.length%2||s.length>2*RULE.swaps||![...s].every(x=>BASIC.includes(x))) return 'Choose 1 to 3 goods to swap'; const give=[...s].filter((_,i)=>i%2===0).join(''), get=[...s].filter((_,i)=>i%2); if(get.some(x=>give.includes(x))) return 'Swap for goods you are not giving'; return covers(p,give)?'':'You don’t have those goods'; }
     case 'sell': { const s=a.s||''; if(![...s].every(x=>'wgcp'.includes(x))||!RULE.sell[worth(s)]) return 'Choose goods worth 2 or 4'; return covers(p,s)?'':'You don’t have those goods'; }
-    case 'pearl': return !isPick(a.s,1)?'Choose the good you give':p[a.s]?'':`You have no ${GOODS[a.s]}`;
+    case 'pearl': return has(p,'dive').length?a.s?'You give nothing here':'':!isPick(a.s,1)?'Choose the good you give':p[a.s]?'':`You have no ${GOODS[a.s]}`;
     case 'bell': return isPick(a.s,1)?'':'Choose a good';
-    case 'build': { const id=p.dock[a.i||0]; if(!id) return 'Your dock is empty'; if(a.r==='x') return isPick(a.s,1)?'':'Choose a good'; if(!okRow(S,p,a.r)) return 'Choose a street with a free plot'; return covers(p,costOf(p,id))?'':'You can’t pay for it'; }
+    case 'build': { const id=p.dock[a.i||0]; if(!id) return 'Your dock is empty'; if(a.r==='x') return isPick(a.s,1)?'':'Choose a good'; if(!okRow(S,p,a.r)) return free(S,p).length?'Choose a street with a free plot':'Your island is full'; return covers(p,costOf(p,id))?'':'You can’t pay for it'; }
     case 'ferry': return ferryWhy(S,w,a);
     case 'shelter': return p.bag?'You already have a shelter':'';
     default: return ''; }
 }
 function ferryWhy(S,w,a){ const p=S.P[w]; if(!p.boats.some(b=>b.q===a.a&&!b.u)) return 'Choose one of your boats'; if(!NEXT[a.a]||!NEXT[a.a].includes(a.b)) return 'Choose a square next to the boat'; if([...S.P.A.boats,...S.P.B.boats].some(b=>b.q===a.b)) return 'There is a boat already'; return S.water[a.b]?'':'There is nothing left in that square'; }
-function houseWhy(S,p,id,r){ if(r==='x') return ''; if(r==='s') return p.dock.length<dockOf(p)?'':'Your dock is full'; if(!okRow(S,p,r)) return 'Choose a street with a free plot'; return covers(p,costOf(p,id))?'':'You can’t pay for it'; }
+function houseWhy(S,p,id,r){ if(r==='x') return ''; if(r==='s') return p.dock.length<dockOf(p)?'':'Your dock is full'; if(!okRow(S,p,r)) return free(S,p).length?'Choose a street with a free plot':'Your island is full'; return covers(p,costOf(p,id))?'':'You can’t pay for it'; }
 
 function build(S,w,id,r){ const p=S.P[w], c=costOf(p,id), H=HOUSES[id]; lose(S,w,c,id); const old=powers(p); p.isle[r].push(id); S.fx.push({k:'build',w,id,r,i:p.isle[r].length-1}); log(S,w,`builds the ${H.name} for ${words(c)}.`);
   if(H.pw&&H.pw.now) gain(S,w,H.pw.now,id); for(const [src,pw] of old){ if(pw.built&&pw.built[0]===id[0]) gain(S,w,pw.built[1],src); if(pw.row&&Math.min(pw.row[0],plots(S).length-1)===r) gain(S,w,pw.row[1],src); }
   if(p.isle[r].length===plots(S)[r]){ const b=street(S,p,r); S.fx.push({k:'street',w,r,n:b}); if(b) log(S,w,`fills a street: ${pl(b,'point')} at the end.`); } }
-function putHouse(S,w,id,r){ const p=S.P[w]; if(r==='s'){ p.dock.push(id); S.fx.push({k:'dock',w,id}); log(S,w,`puts the ${HOUSES[id].name} on the dock.`); } else if(r==='x'){ S.outH.push(id); S.fx.push({k:'away',w,id}); } else build(S,w,id,r); }
+function putHouse(S,w,id,r){ const p=S.P[w]; if(r==='s'){ p.dock.push(id); S.fx.push({k:'dock',w,id}); log(S,w,`puts the ${HOUSES[id].name} on the dock.`); } else if(r==='x'){ S.outH.push(id); S.fx.push({k:'away',w,id}); log(S,w,`leaves the ${HOUSES[id].name}.`); } else build(S,w,id,r); }
 function takeGoods(S,w,i,ch,src){ const s=fill(DRIFT[i],ch), p=S.P[w]; S.outG.push(i); gain(S,w,s,src); for(const [id,pw] of powers(p)) if(pw.catch&&s.includes(pw.catch[0])) gain(S,w,pw.catch[1],id); }
 
 // Why this can't be done now, in words for the player; '' when it can
@@ -243,8 +243,8 @@ function why(S,a){
   if(S.ask){ if(S.ask.k==='any') return a.t!=='pick'?'Choose your goods first':isPick(a.s,asks(DRIFT[S.ask.g]))?'':'Choose your goods';
     if(a.t!=='new') return 'Decide about the new buildings first'; if(a.r==='x') return ''; const id=S.ask.h[a.i]; return id?houseWhy(S,p,id,a.r):'Choose one of the buildings'; }
   if(a.t==='end') return ''; if(a.t==='place') return placeWhy(S,w,a);
-  if(a.t==='ferry') return !has(p,'ferry').length?'You have no boat power':p.ferried?'You have moved a boat tonight':ferryWhy(S,w,a);
-  if(a.t==='take'){ if(!p.boats.some(b=>b.q===a.q&&!b.u)) return 'You have no boat there'; const x=S.water[a.q]; if(x.g!=null) return a.r==='x'||isPick(a.s||'',asks(DRIFT[x.g]))?'':'Choose your goods'; return houseWhy(S,p,x.h,a.r); }
+  if(a.t==='ferry') return !has(p,'ferry').length?'You have no boat power':ferryLeft(p)<1?'You have moved a boat tonight':ferryWhy(S,w,a);
+  if(a.t==='take'){ if(!p.boats.some(b=>b.q===a.q&&!b.u)) return 'You have no boat there'; const x=S.water[a.q]; if(x.g!=null) return a.r==null&&isPick(a.s||'',asks(DRIFT[x.g]))?'':'Choose your goods'; return houseWhy(S,p,x.h,a.r); }
   return 'That isn’t a move';
 }
 function apply(S0,a,quiet){
@@ -255,11 +255,11 @@ function apply(S0,a,quiet){
       nextLamp(S); break; }
     case 'boat': p.boats.push({q:a.q}); S.fx.push({k:'boat',w,q:a.q}); launch(S); break;
     case 'pick': { const g=S.ask.g, src=S.ask.src; S.ask=null; takeGoods(S,w,g,a.s,src); break; }
-    case 'new': { const l=S.ask.h, i=a.r==='x'?-1:a.i; S.ask=null; l.forEach((id,j)=>{ if(j!==i) S.deckH.unshift(id); }); if(i>=0) putHouse(S,w,l[i],a.r); else S.fx.push({k:'none',w}); break; }
+    case 'new': { const l=S.ask.h, i=a.r==='x'?-1:a.i; S.ask=null; l.forEach((id,j)=>{ if(j!==i) S.deckH.unshift(id); }); if(i>=0) putHouse(S,w,l[i],a.r); else { S.fx.push({k:'none',w}); log(S,w,'takes neither building.'); } break; }
     case 'place': usePlace(S,w,a); break;
-    case 'ferry': ferry(S,w,a); p.ferried=1; break;
+    case 'ferry': ferry(S,w,a); p.ferried++; break;
     case 'take': { const b=p.boats.find(b=>b.q===a.q), x=S.water[a.q]; b.u=1; b.was=x.g!=null?'g':'h'; S.water[a.q]=null; S.fx.push({k:'take',w,q:a.q,x}); const m=S.moon[S.night-1]; if(m&&m.q===a.q) gain(S,w,m.g,'moon');
-      if(x.g!=null){ if(a.r==='x'){ S.outG.push(x.g); S.fx.push({k:'none',w}); } else takeGoods(S,w,x.g,a.s,a.q); } else putHouse(S,w,x.h,a.r); break; }
+      if(x.g!=null) takeGoods(S,w,x.g,a.s,a.q); else putHouse(S,w,x.h,a.r); break; }
     case 'end': p.lamps.forEach(l=>{ l.u=1; }); p.boats.forEach(b=>{ if(!b.u){ b.u=1; b.off=1; } }); settle(S); break;
     case 'drop': lose(S,w,a.s,'drop'); log(S,w,`puts back ${words(a.s)}.`); pass(S); break;
     case 'storm': payStorm(S,w,a); nextStorm(S,w); break;
@@ -275,15 +275,14 @@ function usePlace(S,w,a){ const p=S.P[w], l=p.lamps.find(l=>l.p===a.p&&!l.u), k=
     case 'drift': { const g=draw(S,'deckG'); if(g==null) break; S.fx.push({k:'flip',w,g}); if(asks(DRIFT[g])) S.ask={k:'any',g,src:a.p+'@'}; else takeGoods(S,w,g,'',a.p+'@'); break; }
     case 'trade': { const give=[...a.s].filter((_,i)=>i%2===0).join(''), get=[...a.s].filter((_,i)=>i%2).join(''); lose(S,w,give,a.p+'@'); log(S,w,`swaps ${words(give)} for ${words(get)}.`); for(const x of get) p[x]++; S.fx.push({k:'gain',w,s:get,src:a.p+'@'}); break; }
     case 'sell': lose(S,w,a.s,a.p+'@'); log(S,w,`sells ${words(a.s)}.`); gain(S,w,'s'.repeat(RULE.sell[worth(a.s)]),a.p+'@'); break;
-    case 'pearl': lose(S,w,a.s,a.p+'@'); log(S,w,`gives ${words(a.s)} to the diver.`); gain(S,w,'p',a.p+'@'); break;
+    case 'pearl': if(a.s){ lose(S,w,a.s,a.p+'@'); log(S,w,`gives ${words(a.s)} to the diver.`); } gain(S,w,'p',a.p+'@'); break;
     case 'bell': gain(S,w,a.s,a.p+'@'); S.bell=w; S.fx.push({k:'bell',w}); break;
     case 'shelter': p.bag=1; S.fx.push({k:'bag',w}); log(S,w,'takes a shelter.'); break;
-    case 'build': { const id=p.dock.splice(a.i||0,1)[0]; if(a.r==='x'){ S.outH.push(id); S.fx.push({k:'away',w,id}); gain(S,w,a.s,a.p+'@'); } else build(S,w,id,a.r); break; }
+    case 'build': { const id=p.dock.splice(a.i||0,1)[0]; if(a.r==='x'){ S.outH.push(id); S.fx.push({k:'away',w,id}); log(S,w,`throws away the ${HOUSES[id].name}.`); gain(S,w,a.s,a.p+'@'); } else build(S,w,id,a.r); break; }
     case 'ferry': ferry(S,w,a); break;
     case 'look': { const h=[]; for(let i=0;i<RULE.look;i++){ const id=draw(S,'deckH'); if(id) h.push(id); } if(h.length){ S.ask={k:'new',h}; S.fx.push({k:'look',w,h}); } break; } }
-  for(const [id,pw] of powers(p)) if(pw.more&&pw.more[0]===k) gain(S,w,pw.more[1]==='?'?least(p):pw.more[1],id);
+  for(const [id,pw] of powers(p)) if(pw.more&&pw.more[0]===k) gain(S,w,pw.more[1],id);
 }
-const least = p => BASIC.slice().sort((a,b)=>p[a]-p[b]||BASIC.indexOf(a)-BASIC.indexOf(b))[0];      // 'the good you have the fewest of'
 function ferry(S,w,a){ S.P[w].boats.find(b=>b.q===a.a).q=a.b; S.fx.push({k:'ferry',w,a:a.a,b:a.b}); log(S,w,'moves a boat one square.'); }
 // A turn ends when the player says so (so the last thing done can still be taken back before new cards are turned over); a store that is too full comes first.
 // Somebody who has nothing to use when their turn comes is passed over.
@@ -300,8 +299,8 @@ const stormAt = (S,n) => n>0&&n%3===0&&n/3<=S.storms.length?n/3-1:-1;           
 const stormWords = id => { const s=STORMS[id][1]; return `${pl(s.n,'good')}${s.same?' of one kind':s.mix?', all different':''}, or ${pl(s.pts,'point')}`; };
 function stormAsk(S,w){ const s=STORMS[S.storms[stormAt(S,S.night)]][1], k=saves(S.P[w]); return {n:Math.max(0,s.n-k),pts:Math.max(0,s.pts-k),same:s.same&&s.n-k>1,mix:s.mix&&s.n-k>1}; }
 const spared = (S,w) => { const s=stormAsk(S,w); if(s.n&&s.pts) return false; S.fx.push({k:'spared',w}); log(S,w,'has nothing to pay.'); return true; };
-function stormWhy(S,w,a){ const p=S.P[w], q=stormAsk(S,w), s=a.s||''; if(s==='s') return ''; if(s==='b') return p.bag?'':'You have no shelter'; if(s.length!==q.n||![...s].every(x=>'wgcp'.includes(x))) return `Pay ${pl(q.n,'good')}`; if(q.same&&new Set(s).size>1) return 'They must all be of one kind'; if(q.mix&&new Set(s).size<s.length) return 'They must all be different'; return covers(p,s)?'':'You don’t have those goods'; }
-function payStorm(S,w,a){ const p=S.P[w]; if(a.s==='b'){ p.bag=0; S.fx.push({k:'sheltered',w}); log(S,w,'uses the shelter.'); return; } if(a.s==='s'){ const n=Math.min(p.s,stormAsk(S,w).pts); lose(S,w,'s'.repeat(n),'storm'); log(S,w,`loses ${pl(n,'point')} in the storm.`); return; } lose(S,w,a.s,'storm'); log(S,w,`pays ${words(a.s)} in the storm.`); }
+function stormWhy(S,w,a){ const p=S.P[w], q=stormAsk(S,w), s=a.s||''; if(s==='s') return ''; if(s==='b') return p.bag?'':'You have no shelter'; if(s.length!==q.n||![...s].every(x=>'wgcp'.includes(x))) return `Pay ${pl(q.n,'good')}`; const b=[...s].filter(x=>x!=='p'), u=new Set(b).size; if(q.same&&u>1) return 'They must all be of one kind'; if(q.mix&&u<b.length) return 'They must all be different'; return covers(p,s)?'':'You don’t have those goods'; }
+function payStorm(S,w,a){ const p=S.P[w]; if(a.s==='b'){ p.bag=0; S.fx.push({k:'sheltered',w}); log(S,w,'uses the shelter.'); return; } if(a.s==='s'){ const n=Math.min(p.s,stormAsk(S,w).pts); lose(S,w,'s'.repeat(n),'storm'); log(S,w,n?`loses ${pl(n,'point')} in the storm.`:'has no points to lose in the storm.'); return; } lose(S,w,a.s,'storm'); log(S,w,`pays ${words(a.s)} in the storm.`); }
 function nextStorm(S,w){ if(w===S.first){ S.cur=opp(w); if(spared(S,S.cur)) morrow(S); else S.fx.push({k:'turn',w:S.cur,ph:'storm'}); } else morrow(S); }
 function morrow(S){ if(S.night>=nights(S)||['A','B'].some(w=>!free(S,S.P[w]).length)){ finish(S); return; } S.first=S.bell||opp(S.first); dusk(S); }
 
@@ -311,7 +310,7 @@ function street(S,p,r){ const l=p.isle[r]; if(l.length<plots(S)[r]) return 0; co
 function power(S,w,id,pw){ const p=S.P[w], o=S.P[opp(w)], K=kinds(p); let n=0; if(pw.per) n+=K[pw.per[0]]*pw.per[1]; if(pw.full) n+=pw.full*count(p.isle,(r)=>r.length>=plots(S)[p.isle.indexOf(r)]); if(pw.plain) n+=Math.floor(pw.plain*count(built(p),h=>!HOUSES[h].pw));
   if(pw.all&&Object.values(K).every(x=>x)) n+=pw.all; if(pw.most&&K[pw.most[0]]>kinds(o)[pw.most[0]]) n+=pw.most[1]; if(pw.left) n+=pw.left[1]*(pw.left[0]==='*'?Math.floor(stock(p)/3):p[pw.left[0]]); if(pw.pair) n+=pw.pair[2]*Math.min(K[pw.pair[0]],K[pw.pair[1]]); return n; }
 function score(S,w){ const p=S.P[w], pts=p.s, houses=sum(built(p).map(h=>HOUSES[h].pts)), streets=p.isle.map((_,r)=>street(S,p,r)), pw=powers(p).map(([id,x])=>[id,power(S,w,id,x)]).filter(x=>x[1]), mirrors=p.mirrors*RULE.mirrorLeft; return {pts,houses,streets,powers:pw,goals:p.goal,mirrors,n:built(p).length,left:stock(p),sum:pts+houses+sum(streets)+sum(pw.map(x=>x[1]))+p.goal+mirrors}; }
-function finish(S){ const A=score(S,'A'), B=score(S,'B'); let win=A.sum>B.sum?'A':B.sum>A.sum?'B':null, tie=''; if(!win&&A.left!==B.left){ win=A.left>B.left?'A':'B'; tie='left'; } S.over={win,tie,A,B}; S.ph='over'; S.fx.push({k:'over',win}); log(S,win,win?`wins, ${S.over[win].sum} to ${S.over[opp(win)].sum}.`:`It’s a draw, ${A.sum} each.`); }
+function finish(S){ const A=score(S,'A'), B=score(S,'B'); let win=A.sum>B.sum?'A':B.sum>A.sum?'B':null, tie=''; if(!win&&A.left!==B.left){ win=A.left>B.left?'A':'B'; tie='left'; } S.over={win,tie,A,B}; S.ph='over'; S.fx.push({k:'over',win}); log(S,win,win?tie?`wins. You both have ${A.sum} points, and the winner has more goods left.`:`wins, ${S.over[win].sum} to ${S.over[opp(win)].sum}.`:`It’s a draw, ${A.sum} each.`); }
 
 // ---------- every move there is ----------
 const bags = (p,n,ls) => { const out=[], go=(i,s,t)=>{ if(s.length===n){ out.push(s); return; } if(i>=ls.length) return; const g=ls[i]; let u=s; for(let k=0;k<=Math.min(p[g],n-s.length);k++){ go(i+1,u,t); u+=g; } }; go(0,'',0); return [...new Set(out)]; };
@@ -327,12 +326,13 @@ function legal(S){
   if(S.ask){ if(S.ask.k==='any') return picks(asks(DRIFT[S.ask.g])).map(s=>({t:'pick',s})); S.ask.h.forEach((id,i)=>{ for(const r of [...free(S,p),'s']) ok({t:'new',i,r}); }); out.push({t:'new',i:0,r:'x'}); return out; }
   for(const l of p.lamps){ if(l.u||l.p>11) continue; const a={t:'place',p:l.p}; switch(S.lay[l.p]){
     case 'trade': SWAPS.forEach(s=>ok({...a,s})); break; case 'sell': for(const n of [1,2,3,4]) for(const s of bags(p,n,['w','g','c','p'])) ok({...a,s}); break;
-    case 'pearl': case 'bell': BASIC.forEach(s=>ok({...a,s})); break; case 'build': p.dock.forEach((_,i)=>{ for(const r of free(S,p)) ok({...a,i,r}); BASIC.forEach(s=>ok({...a,i,r:'x',s})); }); break;
+    case 'pearl': if(has(p,'dive').length){ ok(a); break; } // falls through
+    case 'bell': BASIC.forEach(s=>ok({...a,s})); break; case 'build': p.dock.forEach((_,i)=>{ for(const r of free(S,p)) ok({...a,i,r}); BASIC.forEach(s=>ok({...a,i,r:'x',s})); }); break;
     case 'ferry': for(const b of p.boats) if(!b.u) for(const q of NEXT[b.q]) ok({...a,a:b.q,b:q}); break; default: ok(a); } }
-  if(!p.ferried&&has(p,'ferry').length) for(const b of p.boats) if(!b.u) for(const q of NEXT[b.q]) ok({t:'ferry',a:b.q,b:q});
+  if(ferryLeft(p)>0) for(const b of p.boats) if(!b.u) for(const q of NEXT[b.q]) ok({t:'ferry',a:b.q,b:q});
   for(const b of p.boats){ if(b.u) continue; const x=S.water[b.q]; if(x.g!=null){ for(const s of picks(asks(DRIFT[x.g]))) ok({t:'take',q:b.q,s}); } else houses(r=>({t:'take',q:b.q,r}),x.h); }
   out.push({t:'end'}); return out;
 }
 return {RULE,OPT,OPTMAX,GOODS,BASIC,KINDS,KIND,START,FACING,NEXT,PLACES,SHORE,DRIFT,HOUSES,HIDS,KEEPERS,STORMS,GOALS,opp,clone,beam,crossings,newGame,copy,apply,why,legal,lampWhy,lampSpots,boatSpots,
-  plots,nights,on,stock,storeOf,dockOf,costOf,covers,free,canBuild,powers,has,kinds,built,tally,worth,asks,fill,picks,open:open_,stormAt,stormAsk,stormWords,street,power,score,seedOf,pl,words};
+  plots,nights,on,stock,storeOf,dockOf,costOf,covers,free,canBuild,powers,has,ferryLeft,kinds,built,tally,worth,asks,fill,picks,open:open_,stormAt,stormAsk,stormWords,street,power,score,seedOf,pl,words};
 })();

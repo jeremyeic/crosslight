@@ -5,7 +5,8 @@ function selAct(){ const s=ui.sel; if(!s) return null; switch(s.k){
   case 'lamp': return {t:'lamp',...lampOf(s)}; case 'boat': return {t:'boat',q:s.q}; case 'end': return {t:'end'}; case 'any': return {t:'pick',s:s.s}; case 'drop': return {t:'drop',s:s.s}; case 'keeper': return s.i==null?null:{t:'keeper',i:s.i};
   case 'power': return s.b==null?null:{t:'ferry',a:s.a,b:s.b}; case 'storm': return {t:'storm',s:s.m==='g'?s.s:s.m}; case 'new': return s.r==='x'?{t:'new',i:0,r:'x'}:s.i==null||s.r==null?null:{t:'new',i:s.i,r:s.r};
   case 'take': return V.water[s.q].h?s.r==null?null:{t:'take',q:s.q,r:s.r}:{t:'take',q:s.q,s:s.s};
-  case 'use': { const a={t:'place',p:s.p}; switch(s.key){ case 'trade': return s.give.length&&s.give.length===s.get.length?{...a,s:[...s.give].map((g,i)=>g+s.get[i]).join('')}:null; case 'sell': case 'pearl': case 'bell': return s.s?{...a,s:s.s}:null; case 'ferry': return s.b==null?null:{...a,a:s.a,b:s.b};
+  case 'use': { const a={t:'place',p:s.p}; switch(s.key){ case 'trade': return s.give.length&&s.give.length===s.get.length?{...a,s:[...s.give].map((g,i)=>g+s.get[i]).join('')}:null; case 'pearl': if(E.has(V.P[s.w],'dive').length) return a; // falls through
+    case 'sell': case 'bell': return s.s?{...a,s:s.s}:null; case 'ferry': return s.b==null?null:{...a,a:s.a,b:s.b};
     case 'build': return s.r==null?null:s.r==='x'?s.s?{...a,i:s.i,r:'x',s:s.s}:null:{...a,i:s.i,r:s.r}; } return a; } } return null; }
 const mirrorOK=(s,q)=>!E.lampWhy(V,s.w,{p:s.p,m:q,d:'l'})||!E.lampWhy(V,s.w,{p:s.p,m:q,d:'r'});
 const ferryOK=(s,q)=>!E.why(V,s.k==='power'?{t:'ferry',a:s.a,b:q}:{t:'place',p:s.p,a:s.a,b:q});
@@ -17,7 +18,7 @@ function unselect(){ ui.sel=null; ui.more=false; keepSel(); render(); aimView();
 
 // ---------- choosing something ----------
 function selectPlace(p){ const w=V.cur; if(E.lampWhy(V,w,{p})){ look({k:'place',p}); return; } const s=ui.sel; if(s&&s.k==='lamp'&&s.p===p){ unselect(); snd('close'); return; } snd('tap',{w}); pick({k:'lamp',w,p}); }
-function selectUse(p){ const w=V.cur, P_=V.P[w], s=ui.sel, k=V.lay[p]; if(s&&s.k==='use'&&s.p===p){ unselect(); snd('close'); return; } snd('tap'); pick({k:'use',w,p,key:k,s:k==='pearl'?only(E.BASIC.filter(g=>P_[g])):'',give:'',get:'',i:0,r:k==='build'&&P_.dock.length?firstStreet(P_.dock[0]):null,a:k==='ferry'&&P_.boats.filter(b=>!b.u).length===1?P_.boats.find(b=>!b.u).q:null,b:null}); }
+function selectUse(p){ const w=V.cur, P_=V.P[w], s=ui.sel, k=V.lay[p]; if(s&&s.k==='use'&&s.p===p){ unselect(); snd('close'); return; } snd('tap'); pick({k:'use',w,p,key:k,s:k==='pearl'&&!E.has(P_,'dive').length?only(E.BASIC.filter(g=>P_[g])):'',give:'',get:'',i:0,r:k==='build'&&P_.dock.length?firstStreet(P_.dock[0]):null,a:k==='ferry'&&P_.boats.filter(b=>!b.u).length===1?P_.boats.find(b=>!b.u).q:null,b:null}); }
 function selectTake(q){ const w=V.cur, s=ui.sel, x=V.water[q]; if(s&&s.k==='take'&&s.q===q){ unselect(); snd('close'); return; } snd('tap'); pick({k:'take',w,q,s:'',r:x&&x.h?firstStreet(x.h):null}); }
 function selectBoat(q){ const s=ui.sel; if(s&&s.k==='boat'&&s.q===q){ unselect(); return; } snd('tap'); pick({k:'boat',w:V.cur,q}); }
 function selectPower(){ const b=V.P[V.cur].boats.filter(b=>!b.u); snd('tap'); pick({k:'power',w:V.cur,a:b.length===1?b[0].q:null,b:null}); }
@@ -46,7 +47,7 @@ const PICK={
   give:d=>{ const s=ui.sel; s.give=cyc(s.give,d.g,V.P[s.w][d.g],RULE.swaps); s.get=s.get.replace(new RegExp(d.g,'g'),''); while(s.get.length>s.give.length) s.get=s.get.slice(1); const o=E.BASIC.filter(g=>!s.give.includes(g)); if(o.length===1&&s.give) s.get=o[0].repeat(s.give.length); changed(GSND[d.g]); },
   get:d=>{ const s=ui.sel; if(!s.give) { snd('no'); toast('First choose what you give'); return; } s.get=s.get.length>=s.give.length?s.get.slice(1)+d.g:s.get+d.g; changed(GSND[d.g]); },
   sellg:d=>{ const s=ui.sel; s.s=sorted(cyc(s.s,d.g,V.P[s.w][d.g],4)); changed(GSND[d.g]); },dropg:d=>{ const s=ui.sel; s.s=sorted(cyc(s.s,d.g,V.P[s.w][d.g],dropN(V))); changed(GSND[d.g]); },
-  stormg:d=>{ const s=ui.sel, q=E.stormAsk(V,s.w); if(q.same&&s.s&&s.s[0]!==d.g) s.s=''; s.s=sorted(cyc(s.s,d.g,q.mix?1:V.P[s.w][d.g],q.n)); changed(GSND[d.g]); },
+  stormg:d=>{ const s=ui.sel, q=E.stormAsk(V,s.w); if(q.same&&d.g!=='p') s.s=[...s.s].filter(x=>x===d.g||x==='p').join(''); s.s=sorted(cyc(s.s,d.g,q.mix&&d.g!=='p'?1:V.P[s.w][d.g],q.n)); changed(GSND[d.g]); },
   stormm:d=>{ const s=ui.sel; s.m=d.m; s.s=''; if(d.m==='g'){ const l=E.legal(V).filter(a=>a.t==='storm'&&!['s','b'].includes(a.s)); if(l.length===1) s.s=l[0].s; } changed(); },
   street:d=>{ const s=ui.sel; if(!s) return; const r=/^\d$/.test(d.r)?+d.r:d.r; s.r=s.r===r?null:r; if(s.key==='build') s.s=''; changed(r==='s'?'dock':'tap'); },docki:d=>{ const s=ui.sel; s.i=+d.i; s.r=firstStreet(V.P[s.w].dock[s.i]); changed(); },
   newi:d=>{ const s=ui.sel, i=+d.i; if(s.r==='x') s.r=null; s.i=s.i===i&&s.k==='new'?null:i; if(s.k==='new') s.r=s.i==null?null:firstStreet(V.ask.h[s.i]); changed('open'); },neither:()=>{ const s=ui.sel; s.r='x'; s.i=null; changed(); },

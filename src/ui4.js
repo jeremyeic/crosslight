@@ -65,10 +65,10 @@ function sndOpts(inGame){ const on=SND.started&&inGame&&G.net.sound; return `<de
 
 // ---------- lessons: a real game, one thing at a time. The player makes every move ----------
 // A step: {say, at?: what gets a ring, glow?: [spots], want?: the move it asks for (only the fields given have to match), reply?: moves that follow by themselves}
-const LSN=typeof LESSONS!=='undefined'?LESSONS:[], lstep=()=>G&&G.lesson&&LSN[G.lesson.n].steps[G.lesson.i];
+const LSN=typeof LESSONS!=='undefined'?LESSONS:[], lstep=()=>{ const s=G&&G.lesson&&LSN[G.lesson.n].steps[G.lesson.i]; return s&&typeof s.want==='function'?{...s,want:s.want(S)}:s; }, fits=(x,v)=>x===undefined||(Array.isArray(x)?x.includes(v):x===v);
 function startLesson(n){ const l=LSN[n]; if(!l) return; NET.disconnect(); G=makeGame({gid:l.gid,x:l.x||0,names:{A:'Robin',B:'Robin',[l.seat]:'You'}}); G.lesson={n,seat:l.seat,i:0,q:[],go:false}; G.moves=(l.start||[]).map(m=>typeof m==='string'?m:P.encode(m)); enter(); }
-function lessonAllows(a){ const s=lstep(), w=s&&s.want; let ok=!!w&&w.t===a.t; if(ok) for(const k in w) if(w[k]!==a[k]) ok=false;
-  if(ok){ G.lesson.q=(s.reply||[]).slice(); G.lesson.go=true; return true; } snd('no'); toast(!w?'Read this first, then tap Next':w.t!==a.t||w.p!==a.p||w.q!==a.q?'Choose the glowing one first':s.not||'Choose what the lesson says'); return false; }
+function lessonAllows(a){ const s=lstep(), w=s&&s.want; let ok=!!w&&w.t===a.t; if(ok) for(const k in w) if(!fits(w[k],a[k])) ok=false;
+  if(ok){ G.lesson.q=(s.reply||[]).slice(); G.lesson.go=true; return true; } snd('no'); toast(!w?'Read this first, then tap Next':w.t!==a.t||!fits(w.p,a.p)||!fits(w.q,a.q)?'Choose the glowing one first':s.not||'Choose what the lesson says'); return false; }
 let lesT=0; function lessonTick(){ clearTimeout(lesT); const l=G.lesson, g=G; if(!l.go||playing) return; if(l.q.length){ lesT=setTimeout(()=>{ if(G===g&&!ui.home&&!playing){ const m=l.q.shift(); commit(typeof m==='string'?m:P.encode(m)); } },700*(prefs.fast?.5:1)); return; } l.go=false; if(l.i<LSN[l.n].steps.length-1) l.i++; else { lessonSeen(l.n); l.end=true; } keepSel(); render(); showGhost(); }
 const lessonSeen=n=>{ prefs.seen.lesson=1; prefs.seen.les=Math.min(LSN.length-1,Math.max(prefs.seen.les||0,n+1)); savePrefs(); };
 function lessonHTML(){ const l=G.lesson, s=lstep(), n=LSN[l.n].steps.length, end=l.end||l.i===n-1&&!s.want; return `<div class="lc"><p>${fmt(s.say)}</p><div><small>${l.i+1} of ${n}</small>${end?`<span class="two">${LSN[l.n+1]?btn('lesplay','Play a game')+btn('lesend','Next lesson','','main'):btn('lesend','Home')+btn('lesplay','Play a game','','main')}</span>`:s.want?'':btn('lesnext','Next','','main',l.go||playing?'disabled':'')}</div></div>`; }
