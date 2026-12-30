@@ -20,7 +20,7 @@ function parts(pw,x,own){ const o=[]; if(!pw) return o; const add=(k,t)=>o.push(
   if(pw.dock) add('always',`your dock holds ${pl(pw.dock,'more building','more buildings')}.`);
   if(pw.shelter) add('always',pw.shelter>4?'you never pay for a storm.':`every storm costs you ${pw.shelter} less, in goods and in points. If that makes 0, you pay nothing.`);
   if(pw.fog) add('always','you can put a lamp in the fog.');
-  if(pw.face) add('always','you can put a lamp straight across from the other player’s lamp.');
+  if(pw.face) add('always','your last lamp of the night can go straight across from the other player’s lamp.');
   if(pw.ferry) add('always','once a night you can move one of your boats 1 square up, down, left or right.');
   if(pw.per) add('end',`${pl(pw.per[1],'point')} for each of your ${kinds(pw.per[0])}, this one included.`);
   if(pw.full) add('end',`${pl(pw.full,'point')} for each full street.`);

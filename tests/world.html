@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><title>Crosslight bay</title>
+<style>
+html,body{margin:0;height:100%;background:#0e1a33;overflow:hidden;font:600 11px system-ui,sans-serif;color:#fdf6e6}
+#world{position:fixed;inset:0;width:100%;height:100%;display:block}
+#bar,#market{position:fixed;box-sizing:border-box;background:#13213fd0;border-radius:18px;border:1px solid #ffffff1c}
+#market{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;overflow:hidden;padding:6px}
+#panel{position:fixed;left:0;right:0;bottom:0;max-height:42%;overflow:auto;background:#13213fe8;padding:6px;display:none}
+#panel button{font:inherit;margin:2px;padding:6px 8px;border-radius:8px;border:0;background:#4b5fa8;color:#fff}
+#labels span{position:fixed;transform:translate(-50%,-50%);white-space:nowrap;text-shadow:0 1px 3px #000c,0 0 2px #000}
+#labels .w{background:#0e1a33b8;border-radius:9px;padding:1px 6px}
+body.bare #bar,body.bare #market{display:none}
+body.tools #panel{display:block} body.tools #market{display:none}
+</style></head><body>
+<canvas id="world"></canvas><div id="labels"></div><div id="bar"></div><div id="market"></div><div id="panel"></div>
+<script type="module">
+// Address: ?gfx=auto|high|low  &still  &bare (no stand-ins for the bars)  &labels  &tools (buttons for everything)  &nomodels (stand-ins only)  &badmodel (one model throws)
+import * as T from '../src/vendor/three.module.min.js';
+self.THREE = {...T};
+const q = new URLSearchParams(location.search); for (const c of ['bare', 'tools']) if (q.has(c)) document.body.classList.add(c);
+const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = () => ok(true); s.onerror = () => ok(false); document.head.append(s); });
+await load('../src/engine.js'); if (!q.has('nomodels')) await load('../src/models.js'); await load('../src/world.js');
+const EN = (0, eval)('E'), WO = (0, eval)('WORLD'); self.W = WO; self.EN = EN; if (q.has('badmodel')) try { const M = (0, eval)('MODELS'), h = M.house; M.house = id => { if (id[0] === 'h') throw Error('made to fail'); return h(id); }; } catch (_) {}
+
+// ---------- made-up games, played with real moves: a keeper who likes crossings and builds whatever it can ----------
+self.modelOf = S => { const p = w => { const P = S.P[w]; return {lamps: P.lamps, boats: P.boats, isle: P.isle, dock: P.dock, bag: P.bag, keeper: P.keeper}; }; return {night: S.night, nights: EN.nights(S), fog: S.fog, lay: S.lay, water: S.water, P: {A: p('A'), B: p('B')}, plots: EN.plots(S), cur: S.cur, first: S.first, ph: S.ph, moon: S.moon[S.night - 1] || null, next: S.moon[S.night] || null, storm: S.ph === 'storm', corners: EN.on(S, 'corners'), over: S.over}; };
+let rn = 1; const R = () => (rn = (rn * 16807) % 2147483647) / 2147483647;
+function worth(S, a){
+  const p = S.P[S.cur]; if (a.t === 'lamp') { const L = [...p.lamps, a], c = EN.crossings(L); return c.length * 5 + c.filter(k => S.water[k] && S.water[k].h).length * 2 + (['wood', 'glass', 'coral', 'pearl', 'drift'].includes(S.lay[a.p]) ? 2 : 0) + (a.m != null ? 3.5 : 0) + (a.p > 11 ? 1.4 : 0) + R(); }
+  if (a.t === 'take' || a.t === 'new' || a.t === 'place') { const b = a.r !== undefined && a.r !== 'x' && a.r !== 's'; return (b ? 20 + (typeof a.r === 'number' ? a.r : 0) : a.r === 's' ? 6 : a.r === 'x' ? -4 : 5) + R(); } if (a.t === 'end') return -9; if (a.t === 'storm') return a.s === 's' ? 3 : 1; return R(); }
+self.gameOf = (x, gid) => { rn = 7 + gid.length; const l = [EN.newGame({gid, x})]; while (!l[l.length - 1].over && l.length < 700) { const S = l[l.length - 1]; let b = null, v = -1e9; for (const a of EN.legal(S)) { const s = worth(S, a); if (s > v) { v = s; b = a; } } l.push(EN.apply(S, b)); } return l; };
+const games = {}; self.G = (x = 0, gid = 'show') => games[x + gid] || (games[x + gid] = gameOf(x, gid));
+const full = (L, f, n = .5) => { const l = L.filter(f); return l[Math.min(l.length - 1, Math.floor(l.length * n))]; }, lampsIn = S => S.P.A.lamps.length + S.P.B.lamps.length, used = S => ['A', 'B'].reduce((n, w) => n + S.P[w].lamps.filter(l => l.u).length + S.P[w].boats.filter(b => b.u).length, 0), cross = S => ['A', 'B'].every(w => EN.crossings(S.P[w].lamps).length);
+self.STATES = {
+  start: () => G()[0], lamps: () => full(G(), S => S.night === 2 && S.ph === 'lamp' && lampsIn(S) === 3, 0), dusk: () => full(G(), S => S.night >= 5 && S.ph === 'lamp' && lampsIn(S) === 5, .1), take: () => full(G(), S => S.night >= 6 && S.ph === 'take' && !S.ask && used(S) === 0 && cross(S), 0), used: () => full(G(), S => S.night >= 7 && S.ph === 'take' && !S.ask && used(S) === 4, .3),
+  storm: () => full(G(), S => S.ph === 'storm', .8), late: () => full(G(), S => S.ph === 'take' && !S.ask && used(S) === 1, .97), over: () => G().at(-1),
+  mirrors: () => full(G(4 | 8 | 32), S => S.ph === 'take' && !S.ask && used(S) < 2 && ['A', 'B'].some(w => S.P[w].lamps.some(l => l.m != null)), .3), corners: () => full(G(8), S => S.ph === 'take' && used(S) === 0 && ['A', 'B'].some(w => S.P[w].lamps.some(l => l.p > 11)), .4), short: () => full(G(1), S => S.ph === 'take' && !S.ask, .8), all: () => full(G(254), S => S.ph === 'take' && !S.ask && used(S) === 0, .7)};
+// The heaviest table there can be: both islands full, three mirrors each, docks, a storm
+self.heavy = () => { const S = EN.clone(G(254).at(-1)), ids = EN.HIDS.slice(); for (const [i, w] of ['A', 'B'].entries()) { const p = S.P[w]; p.isle = [3, 4, 5].map((n, r) => ids.splice(i ? 3 : 0, n)); p.dock = ids.splice(0, 2); p.keeper = i ? '3' : '0'; p.lamps = (i ? [{p: 1, m: 4, d: 'l'}, {p: 5, m: 5, d: 'r'}, {p: 12}] : [{p: 0, m: 3, d: 'l'}, {p: 4, m: 4, d: 'r'}, {p: 7, m: 1, d: 'l'}]); p.boats = i ? [{q: 4}, {q: 8}] : [{q: 3}, {q: 1}]; } S.water = [...Array(9)].map(() => ({h: ids.pop()})); S.ph = 'take'; S.over = null; return S; };
+self.phase = (S, ph) => ({...modelOf(S), ph, storm: ph === 'storm', over: ph === 'over' ? {win: 'A'} : null});
+
+// ---------- the free part of the window at each size, as the page will have it ----------
+self.FRAME = () => { const w = innerWidth, h = innerHeight; if (w > 900) return {x: 0, y: h > 500 ? 104 : 79, w: Math.round(w * .69), h: h - (h > 500 ? 114 : 89), wide: h > 500}; if (w > h * 1.15) return {x: 0, y: 79, w: Math.round(w * .55), h: h - 89, wide: false}; return {x: 0, y: w < 380 ? 86 : 94, w, h: Math.round(h * (w > 700 || h < 700 ? .46 : .402)), wide: false}; };      // as the page has it (measured 2026-12-29)
+self.TITLE = () => { const w = innerWidth, h = innerHeight; return w > h * 1.15 ? {x: 0, y: h * .3, w, h: h * .5, wide: true} : {x: 0, y: Math.round(h * .26), w, h: Math.round(h * .34)}; };
+const place = () => { const f = FRAME(), b = document.getElementById('bar'), m = document.getElementById('market'), w = innerWidth, h = innerHeight, set = (e, x, y, a, c) => Object.assign(e.style, {left: x + 'px', top: y + 'px', width: a + 'px', height: c + 'px'}); set(b, 8, 8, w - 16, Math.max(24, Math.min(50, f.y - 14))); set(m, 8, f.y + f.h + 10, w - 16, h - f.y - f.h - 18); WO.frame(f); };
+self.THUMBS = (l, size = 74) => { const m = document.getElementById('market'); m.textContent = ''; for (const [k, id] of l) m.append(WO.thumb(k, id, size)); };
+self.moves = 0; WO.init(document.getElementById('world'), {gfx: q.get('gfx') || 'auto', still: q.has('still'), onMove: () => { moves++; if (self.LABELS) labels(); }}); WO.onThumb = (k, id) => { (self.thumbed = self.thumbed || []).push(k + ':' + id); };
+place(); addEventListener('resize', () => { WO.resize(); place(); });
+self.labels = (S = self.SHOWN) => { const b = document.getElementById('labels'); b.textContent = ''; if (!S || !self.LABELS) return; const put = (s, t, dy, c) => { const p = WO.at(s); if (!p) return; const e = document.createElement('span'); e.textContent = t; e.className = c || ''; e.style.left = p.x + 'px'; e.style.top = p.y + p.s * dy + 'px'; e.style.fontSize = Math.max(8, Math.min(13, p.s * .155)) + 'px'; b.append(e); }; S.water.forEach((x, k) => x && put({k: 'water', q: k}, x.h ? EN.HOUSES[x.h].cost + ' ' + EN.HOUSES[x.h].pts : EN.DRIFT[x.g], .3, 'w')); S.lay.forEach((k, p) => put({k: 'place', p}, EN.PLACES[k].name.split(' ').pop(), p > 5 && p < 9 ? .36 : .34)); };
+self.LABELS = q.has('labels'); self.until = f => new Promise(ok => { const t = () => f() ? ok() : setTimeout(t, 30); t(); });
+self.show = (n, look = 'bay', seat = 'A') => { const S = typeof n === 'string' ? STATES[n]() : n; self.SHOWN = S; WO.seat(seat); WO.frame(FRAME()); WO.look(look, true); WO.sync(modelOf(S), {quiet: true}); return until(() => WO.ready && !WO._t.jobs).then(() => { labels(); }); };
+if (q.has('tools')) {
+  await until(() => WO.ready); const P = document.getElementById('panel'), b = (t, f) => { const x = document.createElement('button'); x.textContent = t; x.onclick = f; P.append(x); }; let i = 0; const L = G(+(q.get('x') || 0)); self.LABELS = true;
+  b('HOME', () => WO.home()); for (const l of ['bay', 'A', 'B']) b('look ' + l, () => WO.look(l)); for (const w of 'AB') b('seat ' + w, () => WO.seat(w)); for (const l of ['auto', 'low', 'high']) b('gfx ' + l, () => WO.gfx(l)); for (const m in WO._t.MOOD) b(m, () => WO._t.setMood(m)); b('rush', () => WO.rush()); for (const n in STATES) b(n, () => { const S = STATES[n](); i = Math.max(0, L.indexOf(S)); self.SHOWN = S; WO.sync(modelOf(S)); labels(); });
+  b('NEXT MOVE', async () => { if (i > L.length - 2) return; i++; const m = modelOf(L[i]); self.SHOWN = L[i]; for (const f of L[i].fx) await WO.play(f, m); WO.sync(m); labels(); }); show('start');
+}
+self.READY = true;
+</script></body></html>

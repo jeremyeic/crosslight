@@ -4,8 +4,8 @@
 const E = (() => {
 const LOGMAX = 260, opp = s => s==='A'?'B':'A', clone = o => JSON.parse(JSON.stringify(o));
 // The numbers of the game, in one place. Frozen once released: every device replays a game from its moves.
-const RULE = {lamps:3, boats:2, store:10, start:'wwggccsss', second:'c', nights:12, plots:[3,4,5], shortNights:8, shortPlots:[3,4],
-  same:[4,6,9], mixed:[2,3,5], swaps:3, sell:{2:1,4:3}, look:2, dock:1, mirrors:3, mirrorLeft:1, goal:[4,2]};
+const RULE = {lamps:3, boats:2, store:10, start:'wwggccsss', second:'', nights:12, plots:[3,4,5], shortNights:8, shortPlots:[3,4],
+  same:[4,6,9], mixed:[2,3,5], swaps:3, sell:{2:1,4:3}, look:2, dock:1, mirrors:3, mirrorLeft:1, faceFrom:2, goal:[4,2]};
 // Options, one bit each
 const OPT = {short:1, shore:2, mirrors:4, corners:8, keepers:16, moon:32, goals:64, far:128}, OPTMAX = 255;
 const GOODS = {w:'wood', g:'glass', c:'coral', p:'pearl', s:'point'}, BASIC = ['w','g','c'];
@@ -38,7 +38,7 @@ const PLACES = {
   shelter:{name:'Storm Wall',     say:'Take a shelter. With it you pay nothing in one storm. You can have only 1.'},
   pearl:  {name:'Pearl Diver',    say:'Give 1 wood, glass or coral and take 1 pearl.'},
 };
-const SHORE = ['wood','drift','glass','trade','sell','ferry','build','look','bell','shelter','pearl','coral'];
+const SHORE = ['wood','drift','glass','trade','look','build','sell','bell','pearl','coral','ferry','shelter'];
 
 // ---------- goods cards. w wood, g glass, c coral, p pearl, s a point, ? any one good but a pearl ----------
 const DRIFT = ['ww','ww','gg','gg','cc','cc','wg','wg','gc','gc','cw','cw','wgc','??','??','p','p','p?','ws','gs','cs','ss','ss','www'];
@@ -46,50 +46,50 @@ const DRIFT = ['ww','ww','gg','gg','cc','cc','wg','wg','gc','gc','cw','cw','wgc'
 // ---------- buildings: id: [name, cost, points, power]. The first letter of an id is its kind ----------
 // Powers. now: goods at once. night: goods at the start of every night. cheap [kind, good]: that kind costs one of that good less. more [place, goods]: when your lamp there is used.
 // catch [good, goods]: when a goods card (from a boat or the Driftwood Bank) gives you that good, once for each card. dive: nothing to pay at the Pearl Diver. built [kind, goods]: when you build that kind (later ones). row [street, goods]: when you build in that street (in a short game, which has no third street, the third means the second). store: room for more goods.
-// shelter: storms ask that much less (9: nothing). fog: lamps may stand in the fog. face: lamps may face the other player's. ferry: once a night a boat may move one square. dock: room for more on the dock.
+// shelter: storms ask that much less (9: nothing). fog: lamps may stand in the fog. face: the last lamp of a night (RULE.faceFrom lamps lie already) may face the other player's. ferry: once a night a boat may move one square. dock: room for more on the dock.
 // At the end: per [kind, points], full: points for each full street, plain: for each building without a power, all: for having all five kinds, most [kind, points]: for having more of them than the other player,
 // left [good, points]: for each one left ('*': for every 3 goods left), pair [kind, kind, points]: for each pair of the two.
 const HOUSES = {
   h0:['Fisher’s Cottage','ww',1,{now:'g'}],            h1:['Blue House','wwg',2],
-  h2:['Boarding House','wwc',1,{built:['h','w']}],      h3:['Captain’s House','wwwgc',3],
-  h4:['Carpenter’s House','wwg',1,{cheap:['h','w']}],   h5:['Stone House','wwc',1,{shelter:1}],
+  h2:['Boarding House','wwc',1,{built:['h','ww']}],      h3:['Captain’s House','wwwgc',3],
+  h4:['Carpenter’s House','wwg',1,{cheap:['h','w']}],   h5:['Stone House','ww',1,{shelter:1}],
   h6:['Long House','wwwgc',1,{per:['h',1]}],            h7:['Village Hall','wwgp',1,{full:1}],
   h8:['Guest House','www',1,{now:'cc'}],                h9:['Manor House','wwwp',3],
   b0:['Dinghy','wc',1,{now:'w'}],                  b1:['Sailing Ship','wwc',2],
-  b2:['Fishing Ship','wcc',1,{catch:['c','c']}],        b3:['Ferry Ship','wwcg',1,{ferry:1}],
-  b4:['Cargo Ship','wc',1,{store:5}],                   b5:['Pilot Ship','wcg',1,{fog:1}],
+  b2:['Fishing Ship','wcc',1,{catch:['c','c']}],        b3:['Ferry Ship','wwccg',0,{ferry:1}],
+  b4:['Cargo Ship','wc',1,{store:5}],                   b5:['Pilot Ship','wc',1,{fog:1}],
   b6:['Pearl Ship','ccp',1,{more:['pearl','s']}],       b7:['Fishing Fleet','wwccg',1,{per:['b',1]}],
   b8:['Tall Ship','wwcp',3],                            b9:['Houseboat','wccc',2,{now:'g'}],
   w0:['Net Maker','gc',1,{now:'c'}],                    w1:['Blacksmith','ggw',2],
   w2:['Sawmill','gww',1,{more:['wood','w']}],           w3:['Glassworks','ggc',1,{more:['glass','g']}],
-  w4:['Ship Builder','gwc',1,{cheap:['b','w']}],        w5:['Tool Maker','ggw',1,{built:['w','g']}],
+  w4:['Ship Builder','gwc',1,{cheap:['b','w']}],        w5:['Tool Maker','ggw',1,{built:['w','gg']}],
   w6:['Lens Maker','ggc',1,{cheap:['t','g']}],          w7:['Row of Workshops','gggwc',1,{per:['w',1]}],
   w8:['Clockmaker','ggcp',3],                           w9:['Rope Maker','gwcc',2,{now:'w'}],
   g0:['Herb Garden','cg',1,{now:'g'}],                  g1:['Rose Garden','ccg',2],
-  g2:['Greenhouse','cgg',1,{cheap:['g','c']}],          g3:['Orchard','ccw',1,{built:['g','c']}],
+  g2:['Greenhouse','cgg',1,{cheap:['g','c']}],          g3:['Orchard','ccw',1,{built:['g','cc']}],
   g4:['Kitchen Garden','ccgp',0,{night:'c'}],           g5:['Tea Garden','cccg',2,{now:'w'}],
   g6:['Botanical Garden','cccgw',1,{per:['g',1]}],      g7:['Quiet Garden','ccgwp',1,{plain:1}],
   g8:['Walled Garden','cccp',3],                        g9:['Fountain Garden','cccgg',1,{all:3}],
-  t0:['Watchtower','pg',2],                             t1:['Bell Tower','pgw',1,{more:['bell','s']}],
-  t2:['Signal Tower','pgg',2,{now:'c'}],                t3:['Weather Tower','pggw',1,{shelter:9}],
+  t0:['Watchtower','pg',2],                             t1:['Bell Tower','pgw',1,{more:['bell','g']}],
+  t2:['Signal Tower','pgg',2,{now:'c'}],                t3:['Weather Tower','pgg',2,{shelter:9}],
   t4:['Clock Tower','pgc',1,{most:['t',3]}],            t5:['Water Tower','pgg',1,{catch:['g','g']}],
   t6:['Twin Towers','ppg',3],                           t7:['Great Lighthouse','ppgw',4],
-  t8:['Observatory','pggc',1,{per:['t',1]}],            t9:['Pearl Tower','pgc',1,{left:['p',1]}],
+  t8:['Observatory','pggc',1,{per:['t',1]}],            t9:['Pearl Tower','pgc',2,{left:['p',1]}],
   // The second set
   ha:['Stilt House','wwc',1,{dock:1,now:'g'}],          hb:['Tree House','wwg',1,{row:[0,'s']}],
-  hc:['Harbour Master’s House','wwgc',1,{more:['trade','s']}], hd:['Painter’s House','wwcg',1,{plain:.5}],
+  hc:['Harbour Master’s House','wwgc',1,{more:['trade','s']}], hd:['Painter’s House','wwcg',1,{plain:1}],
   he:['House on the Hill','wwp',1,{most:['h',3]}],
   ba:['Raft','ww',1,{now:'c'}],                         bb:['Mail Ship','wwc',1,{more:['look','s']}],
   bc:['Lifeboat','wcg',1,{shelter:1,now:'w'}],          bd:['Racing Yacht','wwcc',1,{most:['b',3]}],
   be:['Old Steamer','wwcg',2,{catch:['w','w']}],
-  wa:['Bakery','gwc',1,{row:[2,'g']}],                  wb:['Lantern Maker','ggw',1,{face:1}],
+  wa:['Bakery','gwc',1,{row:[2,'g']}],                  wb:['Lantern Maker','ggwc',1,{face:1}],
   wc:['Shell Carver','ggc',1,{catch:['p','s']}],        wd:['Warehouse','gwwc',1,{left:['*',1],store:5}],
   we:['Printing House','ggwc',1,{most:['w',3]}],
   ga:['Moss Garden','cc',1,{now:'w'}],                  gb:['Harbour Garden','ccgw',1,{pair:['g','b',2]}],
   gc:['Bee Garden','ccg',1,{row:[1,'c']}],              gd:['Sculpture Garden','ccgg',1,{most:['g',3]}],
   ge:['Glass Garden','ccgg',2,{catch:['s','g']}],
-  ta:['Radio Tower','pg',1,{dock:1}],                   tb:['Mirror Tower','pgg',1,{ferry:1}],
-  tc:['Market Tower','pwg',1,{more:['sell','s']}],      td:['Home Tower','pgw',1,{pair:['h','t',2]}],
+  ta:['Radio Tower','pg',1,{dock:1,now:'g'}],                   tb:['Mirror Tower','pgg',0,{ferry:1}],
+  tc:['Market Tower','pwgg',1,{more:['sell','s']}],      td:['Home Tower','pgw',1,{pair:['h','t',2]}],
   te:['Stone Tower','ppw',2,{full:1}],
 };
 for(const k of Object.keys(HOUSES)){ const [name,cost,pts,pw]=HOUSES[k]; HOUSES[k]={id:k,k:k[0],name,cost,pts,pw:pw||null,far:k[1]>'9'}; }
@@ -97,17 +97,17 @@ const HIDS = Object.keys(HOUSES);
 
 // ---------- keepers: start: goods at the beginning, and a power of the same kind the buildings have ----------
 const KEEPERS = [
-  {id:'0', name:'Ada',   job:'Diver',       start:'p',   pw:{dive:1}},
-  {id:'1', name:'Bruno', job:'Carpenter',   start:'w',   pw:{cheap:['h','w'],built:['h','s']}},
+  {id:'0', name:'Ada',   job:'Diver',       start:'ppc', pw:{dive:1}},
+  {id:'1', name:'Bruno', job:'Carpenter',   start:'',    pw:{cheap:['h','w'],built:['h','s']}},
   {id:'2', name:'Celia', job:'Gardener',    start:'c',   pw:{cheap:['g','c'],built:['g','s']}},
-  {id:'3', name:'Dov',   job:'Captain',     start:'w',   pw:{ferry:1}},
-  {id:'4', name:'Edda',  job:'Fog Walker',  start:'g',   pw:{fog:1,store:5}},
-  {id:'5', name:'Finn',  job:'Ship Builder',start:'c',   pw:{cheap:['b','w'],built:['b','s']}},
+  {id:'3', name:'Dov',   job:'Captain',     start:'',    pw:{ferry:1}},
+  {id:'4', name:'Edda',  job:'Fog Walker',  start:'wgcp',pw:{fog:1,store:5}},
+  {id:'5', name:'Finn',  job:'Ship Builder',start:'cw',  pw:{cheap:['b','w'],built:['b','s']}},
   {id:'6', name:'Greta', job:'Glassblower', start:'g',   pw:{cheap:['w','g'],built:['w','s']}},
-  {id:'7', name:'Hugo',  job:'Trader',      start:'ww',  pw:{more:['trade','s']}},
-  {id:'8', name:'Ines',  job:'Storm Watcher',start:'gg', pw:{shelter:1}},
-  {id:'9', name:'Jonas', job:'Collector',   start:'',    pw:{all:5}},
-  {id:'a', name:'Kaya',  job:'Lamp Maker',  start:'g',   pw:{face:1}},
+  {id:'7', name:'Hugo',  job:'Trader',      start:'wgc', pw:{more:['trade','s']}},
+  {id:'8', name:'Ines',  job:'Storm Watcher',start:'wgcp',pw:{shelter:9}},
+  {id:'9', name:'Jonas', job:'Collector',   start:'p',   pw:{all:6}},
+  {id:'a', name:'Kaya',  job:'Lamp Maker',  start:'',    pw:{face:1}},
   {id:'b', name:'Leo',   job:'Postman',     start:'c',   pw:{dock:1,more:['look','s']}},
 ];
 // ---------- storms: n goods (same: all of one kind, mix: all different) or pts points. The first figure is how strong it is ----------
@@ -191,7 +191,7 @@ function lampWhy(S,w,a){
   const p=S.P[w], o=S.P[opp(w)], n=a.p; if(!Number.isInteger(n)||n<0||n>15) return 'That isn’t a place for a lamp'; if(n>11&&!on(S,'corners')) return 'Lamps can’t stand on the corners in this game';
   if(p.lamps.length>=RULE.lamps) return 'All your lamps are lit'; if(p.lamps.some(l=>l.p===n)) return 'Your own lamp is there already'; if(o.lamps.some(l=>l.p===n)) return 'The other player’s lamp is there';
   if(n===S.fog&&!has(p,'fog').length) return 'The fog covers this place tonight';
-  if(o.lamps.some(l=>l.p===FACING[n])&&!has(p,'face').length) return 'It is straight across from the other player’s lamp';
+  if(o.lamps.some(l=>l.p===FACING[n])&&!(has(p,'face').length&&p.lamps.length>=RULE.faceFrom)) return has(p,'face').length?'Only your last lamp of the night may go straight across from the other player’s lamp':'It is straight across from the other player’s lamp';
   if(a.m!=null){ if(!on(S,'mirrors')) return 'There are no mirrors in this game'; if(!p.mirrors) return 'You have no mirror left'; const b=beam({p:n}); if(!b.includes(a.m)||a.d!=='l'&&a.d!=='r') return 'The mirror must stand in the beam'; if(beam({p:n,m:a.m,d:a.d}).length<=b.indexOf(a.m)+1) return 'The mirror would turn the beam out of the bay'; }
   return '';
 }

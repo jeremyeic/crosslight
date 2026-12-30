@@ -1,1 +1,0 @@
-[["if(o.lamps.some(l=>l.p===FACING[n])&&!has(p,'face').length)", "if(o.lamps.some(l=>l.p===FACING[n])&&!(has(p,'face').length&&p.lamps.length>=RULE.faceFrom))"], ["mirrorLeft:1, goal:", "mirrorLeft:1, faceFrom:2, goal:"]]

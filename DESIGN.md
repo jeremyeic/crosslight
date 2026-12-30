@@ -22,7 +22,7 @@ building, a boat is what a player sends out; "straight across", never "opposite"
 **The bay** is 3 by 3 water squares. Round it are 12 places, 3 on each side, and 4 corners. Each water square holds goods or a building.
 At the start goods lie on the corner squares and in the middle, buildings on the other four.
 
-**You start** with 2 wood, 2 glass, 2 coral and 3 points. Whoever goes second in the first night gets 1 coral more. Chance decides who goes first; after
+**You start** with 2 wood, 2 glass, 2 coral and 3 points. Chance decides who goes first; after
 that you take turns going first, night by night.
 
 **"Goods" to choose** ("1 good of your choice") are wood, glass or coral, never a pearl. A pearl counts in the store, and in a storm as any one good.

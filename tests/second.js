@@ -93,7 +93,6 @@ function start(engineState){
     game.players[who] = {wood:2, glass:2, coral:2, pearl:0, point:3, streets:game.plots.map(()=>[]), dock:[], shelter:false,
       mirrors:game.options.mirrors?3:0, keeper:null, dealt:null, lamps:[], boats:[], ferryPowerUsed:0, goalPoints:0};
   }
-  game.players[other(S.first)].coral += 1;
   if(game.options.keepers){
     for(const who of ['A','B']) game.players[who].dealt = S.P[who].deal.slice();
     game.step = 'choose keeper'; game.whoseTurn = other(S.first);
@@ -194,7 +193,7 @@ function whyNoLamp(game, who, place){
   if(place>=12 && !game.options.corners) return 'no corners';
   if(place===game.fog && !hasPower(mine,'fog')) return 'fog';
   if(mine.lamps.concat(theirs.lamps).some(l=>l.place===place)) return 'taken';
-  if(theirs.lamps.some(l=>l.place===placeAcross(place)) && !hasPower(mine,'face')) return 'facing';
+  if(theirs.lamps.some(l=>l.place===placeAcross(place)) && !(hasPower(mine,'face') && mine.lamps.length===2)) return 'facing';   // the power: only the third lamp of the night
   return '';
 }
 function placesForLamp(game, who){ const list = []; for(let p=0;p<16;p++) if(whyNoLamp(game,who,p)==='') list.push(p); return list; }
