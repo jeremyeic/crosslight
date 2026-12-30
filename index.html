@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Crosslight">
-<meta name="build" content="20261230-0851-f8925674">
+<meta name="build" content="20261230-0859-49bb4343">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4245,18 +4245,18 @@ return [
   {say:'Here you see your points (the star) and your goods: {wood} wood, {glass} glass, {coral} coral and {pearl} pearls. You pay for buildings with goods. Both players start with 3 points and 6 goods.',at:'me'},
   {say:'This is your island. It is still empty. Each box is a space for one building. The next lesson explains the numbers next to the boxes.',at:'isle'},
   {say:'This is the bay. The 9 water squares in the middle hold goods and buildings. The 12 places around the water are the shore. The cloud is fog. It covers 1 place, and nobody can use that place tonight.',glow:[0,1,2,3,4,5,6,7,8].map(wa)},
-  {say:'Each <b>?</b> on a square is 1 wood, 1 glass or 1 coral. The player who takes it chooses which one. Each star on a square is 1 point.',glow:[wa(4),wa(8)]},
+  {say:'Each <b>?</b> on a square is 1 wood, 1 glass or 1 coral. The player who takes it chooses which one. A square with 2 stars gives 2 points.',glow:[wa(4),wa(8)]},
   {say:'Every night you put 3 lamps on the shore. Tap the Wood Pier. The big button at the bottom then says <b>Put the lamp here</b>. Tap it.',want:{t:'lamp',p:0},reply:[{t:'lamp',p:4}]},
   {say:'Your lamp lights 3 water squares in a straight line. This line of light is called a beam. Then Robin put a lamp on the Post Office. You take turns. Your lamps are round and yellow. Robin’s are square and violet.'},
   {say:'Now put a lamp on the Coral Steps. Look where its beam crosses your first beam.',want:{t:'lamp',p:9},reply:[{t:'lamp',p:11}]},
   {say:'Two of your beams cross here. You have 2 boats. After all lamps are placed, one of your boats goes to this square. It can take what is there: 2 glass.',glow:[wa(6)]},
   {say:'Put your last lamp on the Driftwood Bank. Then two of your beams also cross at the glowing building. It is called the Family House.',glow:[wa(7)],want:{t:'lamp',p:1},reply:[{t:'lamp',p:2}]},
-  {say:'All lamps are placed. Your 2 boats have yellow sails. They are at the 2 squares where your beams cross. Now you use your 3 lamps and your 2 boats. You choose the order.',glow:[wa(6),wa(7)]},
-  {say:'This list shows what you can still use: your 3 lamps and your 2 boats. Start with a lamp. The Wood Pier gives you 1 wood. Tap it here or in the bay. Then tap <b>Take 1 wood</b>.',at:'use',want:{t:'place',p:0}},
+  {say:'All lamps are placed. Your 2 boats are yellow, Robin’s are violet. Your boats are at the 2 squares where your beams cross. Now you use your 3 lamps and your 2 boats. You choose the order.',glow:[wa(6),wa(7)]},
+  {say:'This list shows what you can still use: your 3 lamps and your 2 boats. Start with a lamp. The Wood Pier gives you 1 wood. Tap it in the list or on the shore. Then tap <b>Take 1 wood</b>.',at:'use',want:{t:'place',p:0}},
   {say:'The Coral Steps give you 1 coral. Tap the Coral Steps, then tap <b>Take 1 coral</b>.',want:{t:'place',p:9}},
   {say:'The Driftwood Bank has a pile of goods cards. You turn over the top card and get what is on it. Tap the Driftwood Bank, then tap <b>Turn over the card</b>.',want:{t:'place',p:1}},
   {say:'The card gave you 1 wood and 1 glass. Now use a boat. Tap the square with 2 glass, then tap <b>Take the goods</b>.',want:{t:'take',q:6}},
-  {say:'The small pictures under a building are its price. The Family House costs 2 wood and 1 glass. You have enough. Tap it. Then tap one of your 3 streets (the 3 rows of boxes). Then tap <b>Build it</b>.',want:{t:'take',q:7,r:any},not:'Choose a street for the house'},
+  {say:'Look below the Family House. The star shows its points: 2. The row under that is its price: 2 wood, 1 glass. You have enough. Tap the house, tap one of your streets (the 3 rows of boxes), then tap <b>Build it</b>.',want:{t:'take',q:7,r:any},not:'Choose a street for the house'},
   {say:'The Family House is on your island. The small 2 on it means 2 points. You get the points of buildings at the end of the game. You have used all lamps and boats, so tap <b>End your turn</b>.',want:{t:'end'},reply:['a4','n02','t5s','t2','a2','ab','e']},
   {say:'Robin used 3 lamps and 2 boats too. New goods and buildings came to the empty squares. Night 2 begins. The fog moved to the next place, and you have your 3 lamps again.'},
   {say:'You went first on night 1. Robin goes first on night 2. Usually this changes every night. The small <b>1st</b> next to a name shows who goes first tonight. The next lesson is about your island.',at:'other'}]},
@@ -4271,7 +4271,7 @@ return [
   {say:'The street is full: 3 buildings of the same kind. That gives you 4 extra points at the end.',at:'isle'},
   {say:'Many buildings also do something during the game. Your second Ship is the Ferry Ship. It can move one of your boats each night. You don’t need that tonight. In a game, tap a building to read what it does.',at:'isle'},
   {say:'One of your boats is at the square with 1 wood and 1 glass. Tap that square, then tap <b>Take the goods</b>.',want:{t:'take',q:8}},
-  {say:'Your other boat is at the Clock Tower. It costs 1 pearl, 1 glass and 1 coral. You have no pearl. Tap it, tap <b>Dock</b>, then tap <b>Put it on the dock</b>. This is free. Build it another night at the Builder.',want:{t:'take',q:2,r:'s'},not:'Choose the dock'},
+  {say:'Your other boat is at the Clock Tower. It costs 1 pearl, 1 glass and 1 coral. You have no pearl. Tap the tower, the button <b>Dock</b>, then <b>Put it on the dock</b>. This is free. You can pay and build it later.',want:{t:'take',q:2,r:'s'},not:'Choose the dock'},
   {say:'Every third night ends with a storm. The storm tonight costs each player 2 goods or 2 points.',at:'nights'},
   {say:'If you have a shelter, you can use it and pay nothing. You get one at the Storm Wall. Tap the Storm Wall, then tap <b>Take the shelter</b>. An umbrella next to your goods shows that you have it.',want:{t:'place',p:11}},
   {say:'At the Market you sell goods for points. 2 goods give 1 point. 4 goods give 3 points. Tap the Market, choose any 4 of your goods, then tap <b>Sell for 3 points</b>.',want:S=>({t:'place',p:6,s:E.legal(S).filter(a=>a.t==='place'&&a.p===6&&a.s.length===4).map(a=>a.s)}),not:'Choose 4 goods'},
@@ -4287,8 +4287,8 @@ return [
   {say:'Nobody can put a lamp in the fog. Tonight it covers the Market. Each night it moves to the next place, clockwise. So tomorrow it covers the Harbour Bell.',shut:[pl(6)]},
   {say:'Put a lamp on the Ferry.',want:{t:'lamp',p:10},reply:['l1']},
   {say:'Robin put a lamp straight across from the Harbour Bell. This is allowed, because the lamp on the Harbour Bell is Robin’s own. But those 2 beams don’t cross. Now put a lamp on the Pearl Diver.',want:{t:'lamp',p:8},reply:['l9']},
-  {say:'Robin’s beams cross at only 1 square. So only 1 of Robin’s boats goes out tonight. The same can happen to you. Now put your last lamp on the Trading Post. Then Robin uses lamps and the boat before you.',want:{t:'lamp',p:3},reply:['a1','t7s','a9','a7w','e']},
-  {say:'Robin turned over a card and got 2 points. Robin’s boat put a garden on the dock. Now it is your turn. One of your boats is at the Pearl Tower. The other one is at the square with 1 wood and 1 point.',glow:[wa(3),wa(0)]},
+  {say:'Robin’s beams cross at only 1 square, so only 1 boat goes out. The same can happen to you. Put your last lamp on the Trading Post. Robin is first tonight and uses everything first. Then it is your turn.',want:{t:'lamp',p:3},reply:['a1','t7s','a9','a7w','e']},
+  {say:'Robin turned over a card and got 2 points. Robin’s boat took a Garden, now on Robin’s own dock. It is your turn. One of your boats is at the Pearl Tower. The other one is at 1 wood and 1 point.',glow:[wa(3),wa(0)]},
   {say:'The Pearl Tower costs 1 pearl, 1 glass and 1 coral. You have no pearl. The Pearl Diver swaps 1 of your goods for a pearl. Tap the Pearl Diver, choose 1 wood, then tap <b>Swap it for a pearl</b>.',want:{t:'place',p:8,s:'w'},not:'Give 1 wood'},
   {say:'Now you can pay. Tap the Pearl Tower, tap a street, then tap <b>Build it</b>.',want:{t:'take',q:3,r:any},not:'Choose a street for the tower'},
   {say:'Your other boat is at 1 wood and 1 point. On the next square is the Blacksmith, worth 2 points. Your lamp at the Ferry can move the boat there. Then you don’t get the wood and the point, but you can build.',glow:[wa(0),wa(1)]},
@@ -4297,7 +4297,7 @@ return [
   {say:'Now you can pay. Tap the Blacksmith, tap a street, then tap <b>Build it</b>.',want:{t:'take',q:1,r:any},not:'Choose a street for the workshop'},
   {say:'You built 2 buildings in one night. Tap <b>End your turn</b>. In a game you may end your turn even if you have not used all lamps and boats.',want:{t:'end'}},
   {say:'Usually you would go first on night 2. But Robin used the Harbour Bell. The player who uses it gets 1 wood, glass or coral and goes first the next night. After that it changes every night as usual.',at:'other'},
-  {say:'Two more rules. You can keep 10 goods from one night to the next. If you both have the same points at the end, the player with more goods left wins.'},
+  {say:'Two more rules. You can keep at most 10 goods from one night to the next. If you have more, you put some back. If you both have the same points at the end, the player with more goods left wins.'},
   {say:'Now you can play. In a game you can tap any place or building to read what it does. If you don’t know what to do, tap <b>Ideas</b> at the bottom right.'}]}];
 })();
 
