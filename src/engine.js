@@ -16,9 +16,12 @@ const START = [[0,0,1,0],[0,1,1,0],[0,2,1,0],[0,2,0,-1],[1,2,0,-1],[2,2,0,-1],[2
 const FACING = [8,7,6,11,10,9,2,1,0,5,4,3,14,15,12,13];
 const inBay = (r,c) => r>=0&&r<3&&c>=0&&c<3;
 // The squares a lamp lights, in order. m: the square its mirror stands on, d: the way the mirror turns the beam ('l' or 'r', seen along the beam)
-function beam(l){ let [r,c,dr,dc]=START[l.p]; const out=[]; while(inBay(r,c)){ out.push(r*3+c); if(l.m===r*3+c){ [dr,dc]=l.d==='l'?[-dc,dr]:[dc,-dr]; } r+=dr; c+=dc; } return out; }
+function trace(l,f){ let [r,c,dr,dc]=START[l.p]; while(inBay(r,c)){ const q=r*3+c, a=way(dr,dc); if(l.m===q){ [dr,dc]=l.d==='l'?[-dc,dr]:[dc,-dr]; f(q,a,way(dr,dc)); } else f(q,a,a); r+=dr; c+=dc; } }
+const way = (dr,dc) => !dr?'h':!dc?'v':dr===dc?'x':'y';                               // the line a beam runs along: across, up and down, or one of the two diagonals
+function beam(l){ const out=[]; trace(l,q=>out.push(q)); return out; }
 const NEXT = [...Array(9)].map((_,q)=>{ const r=Math.floor(q/3), c=q%3; return [[r-1,c],[r,c+1],[r+1,c],[r,c-1]].filter(x=>inBay(...x)).map(([a,b])=>a*3+b); });
-function crossings(lamps){ const n=Array(9).fill(0); for(const l of lamps) for(const q of new Set(beam(l))) n[q]++; return n.map((x,q)=>x>1?q:-1).filter(q=>q>=0); }
+// Two beams cross in a square when they run different ways there: two lamps that face each other share a line, and that isn't a crossing. On a mirror's square a beam runs both ways
+function crossings(lamps){ const at=[...Array(9)].map(()=>[]); lamps.forEach((l,i)=>trace(l,(q,a,b)=>at[q].push([i,a],[i,b]))); return at.map((v,q)=>v.some(([i,a])=>v.some(([j,b])=>i<j&&a!==b))?q:-1).filter(q=>q>=0); }
 
 // ---------- the twelve places on the shore ----------
 const PLACES = {
@@ -251,12 +254,12 @@ function apply(S0,a,quiet){
     case 'lamp': { const l={p:a.p}; if(a.m!=null){ l.m=a.m; l.d=a.d; p.mirrors--; } p.lamps.push(l); S.fx.push({k:'lamp',w,...l}); log(S,w,`lights a lamp ${a.p>11?'on a corner':'at the '+PLACES[S.lay[a.p]].name}${a.m!=null?', with a mirror':''}.`);
       nextLamp(S); break; }
     case 'boat': p.boats.push({q:a.q}); S.fx.push({k:'boat',w,q:a.q}); launch(S); break;
-    case 'pick': { const g=S.ask.g, src=S.ask.src; S.ask=null; takeGoods(S,w,g,a.s,src); settle(S); break; }
-    case 'new': { const l=S.ask.h, i=a.r==='x'?-1:a.i; S.ask=null; l.forEach((id,j)=>{ if(j!==i) S.deckH.unshift(id); }); if(i>=0) putHouse(S,w,l[i],a.r); else S.fx.push({k:'none',w}); settle(S); break; }
-    case 'place': usePlace(S,w,a); settle(S); break;
-    case 'ferry': ferry(S,w,a); p.ferried=1; settle(S); break;
+    case 'pick': { const g=S.ask.g, src=S.ask.src; S.ask=null; takeGoods(S,w,g,a.s,src); break; }
+    case 'new': { const l=S.ask.h, i=a.r==='x'?-1:a.i; S.ask=null; l.forEach((id,j)=>{ if(j!==i) S.deckH.unshift(id); }); if(i>=0) putHouse(S,w,l[i],a.r); else S.fx.push({k:'none',w}); break; }
+    case 'place': usePlace(S,w,a); break;
+    case 'ferry': ferry(S,w,a); p.ferried=1; break;
     case 'take': { const b=p.boats.find(b=>b.q===a.q), x=S.water[a.q]; b.u=1; b.was=x.g!=null?'g':'h'; S.water[a.q]=null; S.fx.push({k:'take',w,q:a.q,x}); const m=S.moon[S.night-1]; if(m&&m.q===a.q) gain(S,w,m.g,'moon');
-      if(x.g!=null){ if(a.r==='x'){ S.outG.push(x.g); S.fx.push({k:'none',w}); } else takeGoods(S,w,x.g,a.s,a.q); } else putHouse(S,w,x.h,a.r); settle(S); break; }
+      if(x.g!=null){ if(a.r==='x'){ S.outG.push(x.g); S.fx.push({k:'none',w}); } else takeGoods(S,w,x.g,a.s,a.q); } else putHouse(S,w,x.h,a.r); break; }
     case 'end': p.lamps.forEach(l=>{ l.u=1; }); p.boats.forEach(b=>{ if(!b.u){ b.u=1; b.off=1; } }); settle(S); break;
     case 'drop': lose(S,w,a.s,'drop'); log(S,w,`puts back ${words(a.s)}.`); pass(S); break;
     case 'storm': payStorm(S,w,a); nextStorm(S,w); break;
@@ -282,7 +285,8 @@ function usePlace(S,w,a){ const p=S.P[w], l=p.lamps.find(l=>l.p===a.p&&!l.u), k=
 }
 const least = p => BASIC.slice().sort((a,b)=>p[a]-p[b]||BASIC.indexOf(a)-BASIC.indexOf(b))[0];      // 'the good you have the fewest of'
 function ferry(S,w,a){ S.P[w].boats.find(b=>b.q===a.a).q=a.b; S.fx.push({k:'ferry',w,a:a.a,b:a.b}); log(S,w,'moves a boat one square.'); }
-// When everything is used the turn is over; a store that is too full comes first
+// A turn ends when the player says so (so the last thing done can still be taken back before new cards are turned over); a store that is too full comes first.
+// Somebody who has nothing to use when their turn comes is passed over.
 function settle(S){ if(S.over||S.ask||S.ph!=='take') return; const p=S.P[S.cur]; if(open_(p)) return; if(stock(p)>storeOf(p)){ S.ph='drop'; S.fx.push({k:'full',w:S.cur}); return; } pass(S); }
 function pass(S){ S.ph='take'; const w=S.cur; if(w===S.first){ S.cur=opp(w); S.fx.push({k:'turn',w:S.cur,ph:'take'}); settle(S); } else dawn(S); }
 

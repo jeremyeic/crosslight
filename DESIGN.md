@@ -28,9 +28,10 @@ that you take turns going first, night by night.
 2. **Lamps.** The first player puts a lamp on a place, then the other, until both have put 3. A lamp can't go: in the fog; where a lamp stands; on the place
    straight across from the other player's lamp (your own is fine). Each lamp shines straight across the water: 3 squares.
    If a player has no place left for a lamp, the other goes on; it hardly ever happens.
-3. **Boats.** Each player has 2 boats. They go to the squares where two of that player's own beams cross. If there are more crossings than boats (only with
+3. **Boats.** Each player has 2 boats. They go to the squares where two of that player's own beams cross. Two lamps that face each other shine along the same line: that is not a crossing. If there are more crossings than boats (only with
    expansions), the first player chooses squares for both boats, then the other. One boat to a square.
-4. **Take.** The first player uses their 3 lamps and 2 boats, in any order. Then the other does. Anything may be left unused.
+4. **Take.** The first player uses their 3 lamps and 2 boats, in any order, and then ends their turn. Then the other does. Anything may be left unused. (A turn never ends by itself, so the last
+   thing done can still be taken back. A player who has nothing to use is passed over.)
    - A lamp does what its place says (below).
    - A boat takes what is in its square. **Goods** go to your store. A **building** you can build now (pay its cost), put on your dock (it holds 1), or leave. A square
      a boat was sent to is always emptied, whatever you did with it. After a boat has been moved away from a square, that square keeps what it has.
