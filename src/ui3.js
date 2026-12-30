@@ -9,7 +9,7 @@ function selAct(){ const s=ui.sel; if(!s) return null; switch(s.k){
     case 'sell': case 'bell': return s.s?{...a,s:s.s}:null; case 'ferry': return s.b==null?null:{...a,a:s.a,b:s.b};
     case 'build': return s.r==null?null:s.r==='x'?s.s?{...a,i:s.i,r:'x',s:s.s}:null:{...a,i:s.i,r:s.r}; } return a; } } return null; }
 const mirrorOK=(s,q)=>!E.lampWhy(V,s.w,{p:s.p,m:q,d:'l'})||!E.lampWhy(V,s.w,{p:s.p,m:q,d:'r'});
-const ferryOK=(s,q)=>!E.why(V,s.k==='power'?{t:'ferry',a:s.a,b:q}:{t:'place',p:s.p,a:s.a,b:q});
+const ferryOK=(s,q)=>!whyNot(s.k==='power'?{t:'ferry',a:s.a,b:q}:{t:'place',p:s.p,a:s.a,b:q});
 // When there is only one street, or only one thing to choose, it's chosen already
 const firstStreet=id=>{ const p=V.P[V.cur], f=E.free(V,p); return E.covers(p,E.costOf(p,id))&&f.length===1?f[0]:null; };
 const only=l=>l.length===1?l[0]:'';
@@ -27,7 +27,7 @@ function look(i){ const same=ui.info&&JSON.stringify(ui.info)===JSON.stringify(i
 
 // After a move of either player: is what was chosen still possible? Some moments ask for a choice by themselves
 function keepSel(){ if(!V||V.over||!G){ ui.sel=null; return; } if(!live()&&!(V===S&&canAct())){ ui.sel=null; return; } const w=V.cur, s=ui.sel, want=V.ph==='keeper'?'keeper':V.ph==='drop'?'drop':V.ph==='storm'?'storm':V.ask?V.ask.k:'';
-  if(want){ if(!s||s.k!==want||s.w!==w||s.v!==V.v) ui.sel={k:want,w,v:V.v,s:'',i:want==='new'&&V.ask.h.length===1?0:null,r:null,m:want==='storm'?(V.P[w].bag?null:null):null}; return; }
+  if(want){ if(!s||s.k!==want||s.w!==w||s.v!==myKey(V)) ui.sel={k:want,w,v:myKey(V),s:'',i:want==='new'&&V.ask.h.length===1?0:null,r:null,m:want==='storm'?(V.P[w].bag?null:null):null}; return; }
   if(!s||s.w!==w||/^(keeper|drop|storm|any|new)$/.test(s.k)){ ui.sel=null; return; } if(s.k==='lamp'){ if(V.ph!=='lamp'||E.lampWhy(V,w,lampOf(s))) ui.sel=null; return; } if(s.k==='boat'){ if(V.ph!=='boat'||!E.boatSpots(V,w).includes(s.q)) ui.sel=null; return; } if(V.ph!=='take') ui.sel=null;
   else if(s.k==='use'&&!V.P[w].lamps.some(l=>l.p===s.p&&!l.u)||s.k==='take'&&!V.P[w].boats.some(b=>b.q===s.q&&!b.u)) ui.sel=null; }
 
@@ -54,7 +54,7 @@ const PICK={
   mirror:()=>{ const s=ui.sel; s.mir=true; changed('mirror'); },nomirror:()=>{ const s=ui.sel; s.mir=false; delete s.m; delete s.d; changed('close'); },mirdir:d=>{ const s=ui.sel; s.d=d.d; changed('mirror'); } };
 function setMirror(q){ const s=ui.sel, ok=d=>!E.lampWhy(V,s.w,{p:s.p,m:q,d}); if(!E.beam({p:s.p}).includes(q)){ snd('no'); toast('The mirror must stand in the beam'); return; } if(!ok('l')&&!ok('r')){ snd('no'); toast('There the beam would leave the bay at once'); return; }
   if(s.m===q){ const d=s.d==='l'?'r':'l'; if(ok(d)) s.d=d; } else { s.m=q; s.d=ok('l')?'l':'r'; } changed('mirror'); }
-function go(){ const a=selAct(); if(!live()||!ui.sel) { snd('no'); toast(live()?V.ph==='lamp'?'First tap a place on the shore':'First choose something':'It’s not your turn'); return; } const no=a?E.why(V,a):missing(); if(no){ snd('no'); hap('bad'); toast(no); return; } act(a); }
+function go(){ const a=selAct(); if(!live()||!ui.sel) { snd('no'); toast(live()?V.ph==='lamp'?'First tap a place on the shore':'First choose something':'It’s not your turn'); return; } const no=a?whyNot(a):missing(); if(no){ snd('no'); hap('bad'); toast(no); return; } act(a); }
 const missing=()=>{ const s=ui.sel; return s.key==='trade'?'Choose what you give and what you get':s.key==='ferry'||s.k==='power'?'Tap your boat, then a square next to it':s.k==='take'||s.k==='new'||s.key==='build'?s.i==null&&s.k==='new'?'Choose one of the buildings':'Choose a street, or the dock':s.k==='keeper'?'Choose one of the two':'Choose your goods'; };
 
 // ---------- a touch in the bay ----------

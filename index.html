@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Crosslight">
-<meta name="build" content="20261230-1205-8775af3d">
+<meta name="build" content="20261230-1441-3984487a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -84,6 +84,8 @@ input{width:100%;min-height:48px;border-radius:13px;border:2px solid #cfc3a5;bac
 /* Safari held sideways leaves under 340 points: the goals stand beside the night, without their names */
 @media (orientation:landscape) and (max-height:340px){.wide #g:has(#tools>*) #sky{padding-right:0}.wide #g:has(#tools>*) #sky>button{width:calc((100vw - var(--dw))*.46);gap:7px;padding:0 8px}.wide #g:has(#tools>*) #sky em{display:none}.wide #tools{margin-top:-30px;padding-left:calc((100vw - var(--dw))*.46 + 16px)}.wide #tools .wi{height:26px;min-height:0;padding:0 6px;gap:4px}.wide #tools .wi>span,.wide #tools .wi>.ic{display:none}.wide #tools .wi{display:flex;justify-content:center}.wide #tools .wi u{gap:5px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* both at once: what the other player has just done goes by in the night bar, and a tick when they are done */
+.nt_{position:absolute;inset:0;display:flex;align-items:center;gap:7px;padding:0 12px;border-radius:11px;background:#13213ff5;font-weight:650;font-size:13.5px;white-space:nowrap;overflow:hidden;animation:nt .22s ease-out}.nt_>span{overflow:hidden;text-overflow:ellipsis}.nt_.A{box-shadow:inset 3px 0 0 var(--A)}.nt_.B{box-shadow:inset 3px 0 0 var(--B)}@keyframes nt{from{opacity:0;transform:translateY(-4px)}}.dn_{display:inline-flex;align-items:center;gap:2px;font-style:normal;font-weight:700;font-size:11.5px;color:#9fe3b0}.dn_ .ic{width:12px;height:12px}@media (prefers-reduced-motion:reduce){.nt_{animation:none}}
 
 </style>
 </head>
@@ -308,7 +310,7 @@ const boatSpots = (S,w) => crossings(S.P[w].lamps).filter(q=>!S.P.A.boats.some(b
 function launch(S){
   for(const w of [S.first,opp(S.first)]){ const p=S.P[w]; if(p.sent) continue; const l=boatSpots(S,w), n=RULE.boats-p.boats.length;
     if(l.length>n&&n>0){ S.ph='boat'; S.cur=w; return; } for(const q of l.slice(0,n)){ p.boats.push({q}); S.fx.push({k:'boat',w,q}); } p.sent=1; }
-  delete S.P.A.sent; delete S.P.B.sent; S.ph='take'; S.cur=S.first; S.fx.push({k:'turn',w:S.cur,ph:'take'}); settle(S);
+  delete S.P.A.sent; delete S.P.B.sent; S.ph='take'; S.cur=S.first; S.apart=apartWhy(S); S.key=[S.night,...['A','B'].map(w=>JSON.stringify([S.P[w].lamps,S.P[w].boats]))].join(); S.fx.push({k:'turn',w:S.cur,ph:'take'}); settle(S);
 }
 
 // ---------- using lamps and boats ----------
@@ -326,7 +328,7 @@ function placeWhy(S,w,a){                                 // a lamp's place; a.p
     case 'pearl': return has(p,'dive').length?a.s?'You give nothing here':'':!isPick(a.s,1)?'Choose the good you give':p[a.s]?'':`You have no ${GOODS[a.s]}`;
     case 'bell': return isPick(a.s,1)?'':'Choose wood, glass or coral';
     case 'build': { const id=p.dock[a.i||0]; if(!id) return 'Your dock is empty'; if(a.r==='x') return isPick(a.s,1)?'':'Choose wood, glass or coral'; if(!okRow(S,p,a.r)) return free(S,p).length?'Choose a street with a free space':'Your island is full'; return covers(p,costOf(p,id))?'':'You can’t pay for it'; }
-    case 'ferry': return ferryWhy(S,w,a);
+    case 'ferry': return heldBoats(S)||ferryWhy(S,w,a);
     case 'shelter': return p.bag?'You already have a shelter':'';
     default: return ''; }
 }
@@ -350,7 +352,7 @@ function why(S,a){
   if(S.ask){ if(S.ask.k==='any') return a.t!=='pick'?'Choose your goods first':isPick(a.s,asks(DRIFT[S.ask.g]))?'':'Choose your goods';
     if(a.t!=='new') return 'Decide about the new buildings first'; if(a.r==='x') return ''; const id=S.ask.h[a.i]; return id?houseWhy(S,p,id,a.r):'Choose one of the buildings'; }
   if(a.t==='end') return ''; if(a.t==='place') return placeWhy(S,w,a);
-  if(a.t==='ferry') return !has(p,'ferry').length?'You have no boat power':ferryLeft(p)<1?'You have moved a boat tonight':ferryWhy(S,w,a);
+  if(a.t==='ferry') return !has(p,'ferry').length?'You have no boat power':ferryLeft(p)<1?'You have moved a boat tonight':heldBoats(S)||ferryWhy(S,w,a);
   if(a.t==='take'){ if(!p.boats.some(b=>b.q===a.q&&!b.u)) return 'You have no boat there'; const x=S.water[a.q]; if(x.g!=null) return a.r==null&&isPick(a.s||'',asks(DRIFT[x.g]))?'':'Choose your goods'; return houseWhy(S,p,x.h,a.r); }
   return 'That isn’t a move';
 }
@@ -371,6 +373,7 @@ function apply(S0,a,quiet){
     case 'drop': lose(S,w,a.s,'drop'); log(S,w,`puts back ${words(a.s)}.`); pass(S); break;
     case 'storm': payStorm(S,w,a); nextStorm(S,w); break;
   }
+  if(S.early){ for(const g of S.goals) if(!g.by.includes(w)){ const [x,y]=GOALS[g.k].now(S.P[w],S); if(x>=y){ const n=RULE.goal[1], more=g.by.length?0:RULE.goal[0]-n; g.by.push(w); S.P[w].goal+=n; S.fx.push({k:'goal',w,g:g.k,n,more}); log(S,w,`reaches the goal “${GOALS[g.k].name}”: ${pl(n,'point')}${more?`, or ${n+more} if the other player doesn’t reach it tonight`:''}.`); } } return S; }
   if(!S.over) for(const g of S.goals) for(const v of [w,opp(w)]) if(!g.by.includes(v)){ const [x,y]=GOALS[g.k].now(S.P[v],S); if(x>=y){ const n=RULE.goal[g.by.length]; g.by.push(v); S.P[v].goal+=n; S.fx.push({k:'goal',w:v,g:g.k,n}); log(S,v,`reaches the goal “${GOALS[g.k].name}”: ${pl(n,'point')}.`); } }
   return S;
 }
@@ -394,7 +397,26 @@ function ferry(S,w,a){ S.P[w].boats.find(b=>b.q===a.a).q=a.b; S.fx.push({k:'ferr
 // A turn ends when the player says so (so the last thing done can still be taken back before new cards are turned over); a store that is too full comes first.
 // Somebody who has nothing to use when their turn comes is passed over.
 function settle(S){ if(S.over||S.ask||S.ph!=='take') return; const p=S.P[S.cur]; if(open_(p)) return; if(stock(p)>storeOf(p)){ S.ph='drop'; S.fx.push({k:'full',w:S.cur}); return; } pass(S); }
-function pass(S){ S.ph='take'; const w=S.cur; if(w===S.first){ S.cur=opp(w); S.fx.push({k:'turn',w:S.cur,ph:'take'}); settle(S); } else dawn(S); }
+function pass(S){ S.ph='take'; const w=S.cur; if(S.early){ S.done=1; S.cur=S.first; S.fx.push({k:'done',w}); return; } if(w===S.first){ S.cur=opp(w); S.fx.push({k:'turn',w:S.cur,ph:'take'}); settle(S); } else dawn(S); }
+
+// ---------- both at once ----------
+// Both players use their lamps and boats at the same time. The order of the moves still counts as: first the whole turn of the player who goes first tonight, then the other's.
+// So the second player's moves are worked out ahead, on a state of their own (early), and take their place in the order when the first player has finished.
+// That gives the same result, because by then every place and square belongs to one of the two. Where it might not, the night is played in turns (apart):
+//   boats   both can move a boat, so both might want the same square
+//   pile    the second player turns over cards from a pile that has too few: the used cards are shuffled first, and the first player may still add to them
+const mover = (S,w) => { const p=S.P[w]; return p.boats.length>0&&(has(p,'ferry').length>0||p.lamps.some(l=>l.p<12&&S.lay[l.p]==='ferry')); };
+function apartWhy(S){ const w=opp(S.first), at=k=>S.P[w].lamps.some(l=>l.p<12&&S.lay[l.p]===k); return mover(S,'A')&&mover(S,'B')?'boats':at('drift')&&!S.deckG.length||at('look')&&S.deckH.length<RULE.look?'pile':''; }
+const heldBoats = S => S.early===1&&mover(S,opp(S.cur))?'The other player can move a boat too. Wait until they have finished':'';
+// May the second player start already? And their state, with everything the first player has done so far
+const both = S => !S.over&&!S.early&&(S.ph==='take'||S.ph==='drop')&&S.cur===S.first&&S.apart==='';
+function early(S0){ const S=copy(S0); S.early=1; S.done=0; S.cur=opp(S.first); S.ph='take'; S.ask=null; settle(S); S.fx=[]; return S; }
+// The same with the moves made ahead so far. n: how many of them still fit (all of them, unless something odd arrived). A boat moved before the other player won a boat power stays moved (early 2: these are choices already made)
+function ahead(S,list){ let X=early(S), n=0; X.early=2; for(const a of list){ if(X.done||why(X,a)) break; X=apply(X,a); n++; } X.early=1; return {X,n}; }
+// Why the first player can't do this although the order of the moves would allow it: a boat the second player has moved ahead is in the way
+const crossed = (S,X,a) => X&&(a.t==='ferry'||a.t==='place'&&S.lay[a.p]==='ferry')?why(fuse(S,X),a):'';
+// The table as the first player (or somebody watching) sees it: their own turn, with what the second player has done ahead
+const fuse = (S,X) => ({...X,early:0,done:X.done,cur:S.cur,ph:S.ph,ask:S.ask,goals:S.goals,deckG:S.deckG,deckH:S.deckH,outG:S.outG,outH:S.outH,rnd:S.rnd,bell:S.bell||X.bell,v:S.v,by:S.by,shown:S.shown,fx:S.fx});
 
 // ---------- the end of a night ----------
 function dawn(S){
@@ -440,7 +462,7 @@ function legal(S){
   for(const b of p.boats){ if(b.u) continue; const x=S.water[b.q]; if(x.g!=null){ for(const s of picks(asks(DRIFT[x.g]))) ok({t:'take',q:b.q,s}); } else houses(r=>({t:'take',q:b.q,r}),x.h); }
   out.push({t:'end'}); return out;
 }
-return {RULE,OPT,OPTMAX,GOODS,BASIC,KINDS,KIND,START,FACING,NEXT,PLACES,SHORE,DRIFT,HOUSES,HIDS,KEEPERS,STORMS,GOALS,opp,clone,beam,crossings,newGame,copy,apply,why,legal,lampWhy,lampSpots,boatSpots,
+return {both,early,ahead,crossed,fuse,mover,RULE,OPT,OPTMAX,GOODS,BASIC,KINDS,KIND,START,FACING,NEXT,PLACES,SHORE,DRIFT,HOUSES,HIDS,KEEPERS,STORMS,GOALS,opp,clone,beam,crossings,newGame,copy,apply,why,legal,lampWhy,lampSpots,boatSpots,
   plots,nights,on,stock,storeOf,dockOf,costOf,covers,free,canBuild,powers,has,ferryLeft,kinds,built,tally,worth,asks,fill,picks,open:open_,stormAt,stormAsk,stormWords,street,power,score,seedOf,pl,words};
 })();
 
@@ -492,8 +514,12 @@ const msgJ = G => 'J'+G.gid+cleanName(G.names[E.opp(G.hostSeat)]);
 const msgM = (G,i,chk) => 'M'+G.gid+b36(i,2)+G.moves[i]+chk;
 const msgX = (G,seat) => 'X'+G.gid+seat, msgY = (G,seat) => 'Y'+G.gid+seat, msgA = (G,seat,id) => 'A'+G.gid+seat+(id||'-');      // A: my turn-alert id (8 characters), or - for off
 const msgR = G => 'R'+G.gid+b36(Math.min(G.moves.length,1295),2)+rand(3);                      // "I have this many moves"
+// The moves the second player has made ahead tonight (engine: both at once), always the whole list. It is no part of the log's order: only a picture of what they are doing, and
+// what takes its place in the log when the first player has finished. key: which night it belongs to. rev counts up with every change, a move taken back too. Older copies ignore this line
+const aheadKey = S => shortHash(S.key||''), msgQ = G => 'Q'+G.gid+G.q.k+b36(Math.min(G.q.r,46655),3)+G.q.m.map(c=>'.'+c).join('');
 function parse(t){
-  t=String(t||'').trim(); if(t.length<7||t.length>18) return null; const type=t[0], gid=t.slice(1,6), rest=t.slice(6); let m; if(!/^[0-9a-z]{5}$/.test(gid)) return null;
+  t=String(t||'').trim(); if(t[0]==='Q'){ const m=/^Q([0-9a-z]{5})([0-9a-z]{4})([0-9a-z]{3})((?:\.[0-9a-z]{1,8}){0,24})$/.exec(t); if(!m) return null; const l=m[4].split('.').slice(1); return l.every(c=>c!=='u'&&MOVE.test(c))?{type:'Q',gid:m[1],q:{k:m[2],r:parseInt(m[3],36),m:l}}:null; }
+  if(t.length<7||t.length>18) return null; const type=t[0], gid=t.slice(1,6), rest=t.slice(6); let m; if(!/^[0-9a-z]{5}$/.test(gid)) return null;
   if(type==='N'){ if(!(m=/^([a-z])([0-9a-z]{2})([AB])(.*)$/.exec(rest))) return null; const x=parseInt(m[2],36), newer=!SETS.includes(m[1])||x>E.OPTMAX; return {type,gid,set:m[1],x,hostSeat:m[3],name:cleanName(m[4])||'Host',newer}; }
   if(type==='J') return {type,gid,name:cleanName(rest)||'Guest'};
   if(type==='M'){ const code=rest.slice(2,-1); return /^[0-9a-z]{2}/.test(rest)&&MOVE.test(code)?{type,gid,i:parseInt(rest.slice(0,2),36),code,chk:rest.slice(-1)}:null; }
@@ -502,7 +528,7 @@ function parse(t){
   if(type==='R') return /^[0-9a-z]{5}$/.test(rest)?{type,gid,n:parseInt(rest.slice(0,2),36),nonce:rest.slice(2)}:null;
   return null;
 }
-return {SETS,MOVE,UNDO_DEPTH,encode,decode,step,top,replay,fresh,check,shortHash,stateHash,newGid,cleanName,msgN,msgJ,msgM,msgX,msgY,msgA,msgR,parse,fnv};
+return {SETS,MOVE,UNDO_DEPTH,encode,decode,step,top,replay,fresh,check,shortHash,stateHash,newGid,cleanName,msgN,msgJ,msgM,msgX,msgY,msgA,msgR,msgQ,aheadKey,parse,fnv};
 })();
 
 /*@@PROTO-END@@*/
@@ -4399,7 +4425,8 @@ function hap(kind){ if(!prefs.haptic) return;
 const NOVIEW = {init(){},gfx(){},resize(){},pause(){},frame(){},look(){},seat(){},sync(){},play:()=>Promise.resolve(),rush(){},ghost(){},mark(){},hit:()=>null,at:()=>null,thumb:()=>null,home(){}};
 let WD = NOVIEW, viewKind = '';
 
-// stack holds the states so far, S is the last one and always up to date. V is what the screen shows: it follows S as each move is played out.
+// stack holds the states so far, in the order of the moves. S is the table as this device sees it now: the last state, and while both use their lamps and boats also what the second player has done ahead (tableOf).
+// V is what the screen shows: it follows S as each move is played out.
 const okGame = (g,k) => !!(g&&typeof g==='object'&&g.gid===k&&Array.isArray(g.moves)&&g.names&&g.names.A&&g.names.B&&g.net);
 let games = LS.get('games',{})||{}, book = LS.get('book',{})||{}; for(const k of Object.keys(games)) if(!okGame(games[k],k)) delete games[k];      // a damaged entry mustn't take the whole list with it
 if(LISTONLY){ if(APPDEL&&games[APPDEL]){ delete games[APPDEL]; try{ localStorage.setItem('crosslight.games',JSON.stringify(games)); }catch(_){} if(NEAR.on) NEAR.keep(x=>x!==APPDEL); } tellOngoing(); return; }
@@ -4423,7 +4450,7 @@ const shared = () => !!(G&&(G.role==='local'&&!solo()||G.oneSeat&&G.oneSeat===G.
 const seated = () => !!(G&&(G.role==='local'||G.mySeat));
 // whose side this screen takes: the player it belongs to, or whoever's turn it is when it's shared or the table
 function mine(st){ st=st||V; return G.ai?opp(G.ai.seat):G.lesson?G.lesson.seat:shared()||G.table||!G.mySeat?st.cur||'A':G.mySeat; }
-function canAct(){ if(!S||!G||S.over||watching()||!G.known) return false; if(G.table) return !!G.hostSeat; return seated()&&(shared()||S.cur===mine(S)); }
+function canAct(){ if(!S||!G||S.over||S.wait||watching()||!G.known) return false; if(G.table) return !!G.hostSeat; return seated()&&(shared()||S.cur===mine(S)); }
 const live = () => !playing&&V===S&&canAct();
 // Nothing is secret here but the order of the piles, so the table device may play every move.
 const tableMay = () => true;
@@ -4432,6 +4459,35 @@ const isMe = w => !!(G&&(G.ai||G.lesson||isNet()&&!G.table&&!shared()&&!watching
 const who = (w,cap) => isMe(w)?cap?'You':'you':nm(w);
 const does = (w,verb) => isMe(w)?verb:verb+(/(ch|sh|s|x|o)$/.test(verb)?'es':'s');      // you take, Robo takes
 const theirS = w => isMe(w)?'your':nm(w)+'’s';
+
+// ---------- both at once ----------
+// Both players use their lamps and boats at the same time (engine: both, early, ahead). The order of the moves in the log stays as it always was: the first player's, then the second's.
+// The second player's moves are kept in G.q {k: which night, r: counts up, m: codes}, shown on every device at once, and put in the log when the first player has finished.
+// In turns, as before: on one shared device, by sound (there is no log), in lessons, and on nights when the engine says so (S.apart).
+// (Function declarations, because the app's list of games needs them before anything else has run.)
+const C = () => P.top(stack);
+function usual(g){ return !!g&&!g.lesson&&!!(g.ai||g.role!=='local'&&g.net.internet&&!g.net.sound&&!g.oneSeat); }
+function seatIn(g){ return g.ai?opp(g.ai.seat):g.role!=='local'&&!g.table&&!g.oneSeat?g.mySeat:null; }
+// The first player has finished, and nothing of the second's is in the log yet. last: the move before this state
+function ended(c,last){ return !c.over&&c.ph==='take'&&c.cur===opp(c.first)&&c.by===c.first&&c.apart===''&&last!=='u'; }
+// How far the moves made ahead are in the log: {c: the table before the first of them, k: how many are in}, or null when there are none for this night
+function aheadAt(g,st,n){ const q=g.q; if(!q||!q.m.length) return null; for(let k=0;k<=q.m.length&&k<st.length;k++){ const c=st[st.length-1-k]; if(c.key&&P.aheadKey(c)===q.k&&(!k&&E.both(c)||ended(c,g.moves[n-k-1]))&&q.m.slice(0,k).every((x,i)=>g.moves[n-k+i]===x)) return {c,k}; } return null; }
+function madeAhead(g,c){ return E.ahead(c,g.q.m.map(P.decode)); }
+// The table as this device sees it after n moves. wait: the first player has finished, and the second's moves are about to take their place
+function tableOf(g,st,n){ const c=P.top(st), a=aheadAt(g,st,n), second=opp(c.first), me=usual(g)&&seatIn(g)===second;
+  if(a&&a.k<g.q.m.length){ const X=madeAhead(g,a.c).X; return E.both(a.c)?me?X:E.fuse(a.c,X):{...E.fuse(a.c,X),wait:1}; }
+  if(usual(g)&&E.both(c)){ const X=E.early(c); return me?X:E.fuse(c,X); } return c; }
+const tableNow = () => tableOf(G,stack,G.moves.length);
+// Are both busy now, and does this player still have something to do?
+function bothNow(st,g=G){ return usual(g)&&!st.over&&!st.wait&&st.apart===''&&(st.early===1||E.both(st)); }
+function acts(st,w,g=G){ return !st.over&&(bothNow(st,g)?w===st.first||!st.done:st.wait?w===opp(st.first)&&!st.done:st.cur===w); }
+function waitsFor(g,st,w){ return acts(tableOf(g,st,g.moves.length),w,g); }
+// What a player has and may do. While this stays the same, a choice, a plan or an idea of theirs still holds, whatever the other one does
+const myKey = st => { const w=mine(st), p=st.P[w]; return JSON.stringify([st.night,st.ph,st.cur,!!st.over,st.ask,p.w,p.g,p.c,p.p,p.s,p.bag,p.mirrors,p.isle,p.dock,p.lamps,p.boats,p.ferried,st.ph==='lamp'?st.P[opp(w)].lamps:0]); };
+// A finished table for the computer and the ideas: as if the first player had nothing more to do
+const plain = st => st.early?{...st,early:0,done:0}:st;
+// Why not: the rules, and a boat of the other player that was moved ahead
+const whyNot = a => E.why(V,a)||(!V.early&&bothNow(V)?E.why(C(),a):'');
 
 // ---------- the view ----------
 function model(st){ const m=st.moon||[], ph=st.over?'over':st.ph==='lamp'||st.ph==='keeper'?'lamp':st.ph==='boat'?'boat':st.ph==='storm'?'storm':'take';
@@ -4452,7 +4508,7 @@ const theirs = () => !!(G&&V&&!G.lesson&&!isTable()&&!shared()&&(playing?ui.act&
 function skip(){ if(!theirs()) return; hurry=true; try{ WD.rush(); }catch(_){} naps.slice().forEach(f=>f()); }
 // While your own move is acted out and it's your turn again after it, a tap isn't lost: the rest goes by at once, then the tap counts
 const mineShown = () => playing&&!theirs()&&!Q.length&&!!ui.act&&!!S&&!S.over&&S.cur===ui.act&&canAct();
-function hasten(then){ if(!mineShown()) return false; const g=G, s=S; hurry=true; try{ WD.rush(); }catch(_){} naps.slice().forEach(f=>f()); let n=0; const f=()=>{ if(G!==g||S!==s||ui.home) return; if(playing){ if(n++<60) setTimeout(f,0); } else then(); }; setTimeout(f,0); return true; }
+function hasten(then){ if(!mineShown()) return false; const g=G, k=myKey(S); hurry=true; try{ WD.rush(); }catch(_){} naps.slice().forEach(f=>f()); let n=0; const f=()=>{ if(G!==g||myKey(S)!==k||ui.home) return; if(playing){ if(n++<60) setTimeout(f,0); } else then(); }; setTimeout(f,0); return true; }
 // Moves that arrive while nobody looks at the page wait until somebody does, so none is missed
 const seen = () => document.hidden?new Promise(r=>{ const f=()=>{ if(document.hidden) return; document.removeEventListener('visibilitychange',f); r(); }; document.addEventListener('visibilitychange',f); }):Promise.resolve();
 const GSND={w:'wood',g:'glass',c:'coral',p:'pearl'};
@@ -4482,7 +4538,7 @@ async function pump(){
       if(f.k==='goal'||f.k==='street') hap('ok'); if(f.k==='over'){ ui.act=null; ui.isle=null; aimView(); snd(!V.over.win?'draw':solo()||isNet()&&!isTable()&&!shared()?V.over.win===mine(S)?'win':'lose':'win'); }
       await Promise.race([WD.play(f,model(V)).catch(()=>{}),wait(TIME[f.k]||1500)]); if(f.k==='gain'||f.k==='lose'||f.k==='bag'||f.k==='sheltered') stepPocket(f); if(cap) await wait(RM?500:theirs()?430:240); }
     ui.shows=null; if(ui.isle&&ui.isle.auto){ await wait(RM?0:350); if(t!==tok) return; ui.isle=null; aimView(); } }
-  if(t!==tok) return; const wasAct=ui.act; if(hurry) try{ WD.rush(); }catch(_){} playing=false; ui.cap=''; ui.act=null; ui.shows=null; keepSel(); seatView(); WD.sync(model(V)); render(); aimView(); showGhost();
+  if(t!==tok) return; const wasAct=ui.act; if(hurry) try{ WD.rush(); }catch(_){} playing=false; V=S; ui.cap=''; ui.act=null; ui.shows=null; keepSel(); seatView(); WD.sync(model(V)); render(); aimView(); showGhost();
   if(!V.over&&wasAct&&!isMe(wasAct)&&!shared()&&!isTable()&&live()){ snd('turn'); hap('medium'); yourTurn(); } if(live()||V.over) hurry=false; after();
 }
 // The numbers at the top change when the goods arrive, not before: while a move is shown they start from the state before it
@@ -4491,26 +4547,52 @@ function stepPocket(f){ const p=ui.shows&&ui.shows[f.w]; if(!p) return; if(f.k==
 const pocket = (w,k) => ui.shows?ui.shows[w][k]:V.P[w][k];
 // Your turn: the edge of the screen glows twice in your colour
 let glowT=0; function yourTurn(){ if(!prefs.glow||G.lesson) return; const e=$('#edge'); if(!e) return; clearTimeout(glowT); e.className=''; void e.offsetWidth; e.className=mine(V)+' on'; glowT=setTimeout(()=>{ e.className=''; },1900); }
-function jump(){ tok++; Q.length=0; playing=false; hurry=false; ui.cap=''; ui.act=null; ui.shows=null; ui.isle=null; S=V=P.top(stack); keepSel(); WD.rush(); seatView(); WD.sync(model(V),{quiet:true}); saveStore(); render(); aimView(); showGhost(); after(); }
-function show(){ S=P.top(stack); Q.push(S); saveStore(); pump(); }
+function jump(){ tok++; Q.length=0; playing=false; hurry=false; ui.cap=''; ui.act=null; ui.shows=null; ui.isle=null; S=V=tableNow(); keepSel(); WD.rush(); seatView(); WD.sync(model(V),{quiet:true}); saveStore(); render(); aimView(); showGhost(); after(); }
+// Play out what has just happened: a list of states, each with the events (fx) to be shown
+function show(l){ S=tableNow(); if(l&&l.length) Q.push(...l); else { S.fx=[]; Q.push(S); } saveStore(); pump(); }
+// Something the other player did while this one is still busy: the table changes, but nothing is held up, no choice is lost and the view stays where it is. l: the states, w: whose
+let noteT=0; function aside(l,w){ S=tableNow(); saveStore(); const t=l.map(st=>(st.log||[]).filter(x=>x.w===w&&x.v===st.v).map(x=>x.t.replace(/\.$/,'')).join(', ')).filter(Boolean), fx=l.flatMap(st=>st.fx); if(fx.some(f=>f.k==='turn'||f.k==='done')) t.push('is done');
+  if(t.length){ ui.note={w,t:t.slice(-2).join(', ')}; clearTimeout(noteT); noteT=setTimeout(()=>{ ui.note=null; if(V&&!ui.home) put('sky',skyHTML()); },prefs.fast?2200:3600); }
+  if(playing){ put('sky',skyHTML()); return; } V=S; keepSel(); WD.sync(model(V),{quiet:true}); render(); showGhost(); const f=fx.find(f=>(f.k==='gain'||f.k==='build')&&f.w===w); if(f) snd('tap'); fx.filter(f=>(f.k==='gain'||f.k==='lose')&&f.w===w).forEach(fly); after(); }
+// The events of a move that was made ahead have been seen already. What is new when it takes its place: the morning, and the rest of a goal's points if this player was the first
+const seenFx = fx => fx.flatMap(f=>f.k==='goal'?f.n>RULE.goal[1]?[{...f,n:f.n-RULE.goal[1],rest:1}]:[]:['turn','dawn','storm','night','spared','over'].includes(f.k)?[f]:[]);
+// The state to show for the last move in the log
+function shown(){ const c=C(), n=G.moves.length, a=aheadAt(G,stack,n), D=tableOf(G,stack,n); return D===c?a&&a.k?{...c,fx:seenFx(c.fx)}:c:{...D,fx:a&&a.k?seenFx(c.fx):c.fx,log:D.log}; }
 let aiT=0, overT=0;
 const mood = st => st.over?'over':{keeper:'dusk',lamp:'dusk',boat:'night',storm:'storm'}[st.ph]||'dawn';
 function after(){                                         // things that wait until everything has settled
   if(!S||ui.home||playing||V!==S) return; SX.music(mood(S));
   if(S.over){ if(G.lesson){ lessonTick(); return; } if(!G.booked){ G.booked=true; note2book(); saveStore(); } if(ui.overSeen!==G.gid){ const g=G; clearTimeout(overT); overT=setTimeout(()=>{ if(G===g&&S&&S.over&&V===S&&!ui.home&&ui.overSeen!==g.gid){ ui.over=true; renderLayer(); } },RM?0:prefs.fast?700:1700); } return; }      // a moment for the sunrise before the points cover it
   if(G.lesson){ lessonTick(); return; }
-  clearTimeout(aiT); if(G.ai&&S.cur===G.ai.seat) aiTurn(); else thinkHint();
+  clearTimeout(aiT); if(G.ai&&acts(S,G.ai.seat)) aiTurn(); if(live()) thinkHint();
 }
 // The computer thinks in slices of a few milliseconds, so nothing on the screen stutters. How far it looks is counted in positions, not in time: the same table, the same move.
-function slices(job,g,s,done){ const go=()=>{ if(G!==g||S!==s||ui.home) return; let fin; try{ fin=job.step(7); }catch(e){ console.warn(e); return; } if(fin) done(job); else aiT=setTimeout(go,0); }; aiT=setTimeout(go,0); }
-function aiTurn(){ const g=G, s=S, t0=performance.now(), least=hurry?0:(RM?500:650)*(prefs.fast?.5:1); if(typeof AI==='undefined') return; slices(AI.start(s,g.ai.level),g,s,job=>{ const go=()=>{ if(G!==g||S!==s||ui.home) return; if(ui.sheet&&ui.sheet.k==='intro') aiT=setTimeout(go,250); else commit(P.encode(job.best)); }; aiT=setTimeout(go,Math.max(0,least-(performance.now()-t0))); }); }
+function slices(job,ok,later,done){ const go=()=>{ if(!ok()) return; let fin; try{ fin=job.step(7); }catch(e){ console.warn(e); return; } if(fin) done(job); else later(go); }; later(go); }
+// While you use your lamps and boats, so does the computer. It then takes a little longer over each move, so you can see what it does
+function aiTurn(){ if(typeof AI==='undefined') return; const g=G, w=g.ai.seat, c=C(), n=g.moves.length, qr=g.q?g.q.r:0, t0=performance.now(), side=canAct(), ahead=E.both(c)&&w===opp(c.first), s=ahead?plain((aheadAt(g,stack,n)?madeAhead(g,c):{X:E.early(c)}).X):c, least=hurry?0:(RM?500:side?1500:650)*(prefs.fast?.5:1);
+  const ok=()=>G===g&&g.moves.length===n&&(g.q?g.q.r:0)===qr&&!ui.home, later=f=>{ aiT=setTimeout(f,0); };
+  slices(AI.start(s,g.ai.level),ok,later,job=>{ const go=()=>{ if(!ok()) return; if(ui.sheet&&ui.sheet.k==='intro'||playing){ aiT=setTimeout(go,250); return; } if(ahead&&E.why((aheadAt(g,stack,n)?madeAhead(g,c):{X:E.early(c)}).X,job.best)) return; commit(P.encode(job.best),w); }; aiT=setTimeout(go,Math.max(0,least-(performance.now()-t0))); }); }
 // what the coach says about the position on the table, worked out once
-function thinkHint(asked){ if(!prefs.coach&&!asked&&!ui.tips||typeof COACH==='undefined'||isTable()||!live()||ui.hint&&ui.hint.s===S) return; const g=G, s=S; ui.hint=null; slices(COACH.start(s),g,s,job=>{ ui.hint={s,list:job.list}; drawSay(); drawDeck(); }); }
+let hintT=0; const hintNow = () => ui.hint&&ui.hint.k===myKey(S)?ui.hint.list:null;
+function thinkHint(asked){ if(!prefs.coach&&!asked&&!ui.tips||typeof COACH==='undefined'||isTable()||!live()||ui.hint&&ui.hint.k===myKey(S)) return; const g=G, k=myKey(S); ui.hint=null; clearTimeout(hintT); slices(COACH.start(plain(S)),()=>G===g&&!ui.home&&myKey(S)===k,f=>{ hintT=setTimeout(f,0); },job=>{ ui.hint={k,list:job.list}; drawSay(); drawDeck(); }); }
 
 function clearPick(){ ui.sel=null; ui.hint=null; ui.info=null; ui.tips=false; ui.tip=null; ui.more=false; ui.isle=null; WD.ghost(null); setMarks([]); }
-function commit(code){ const was=S; stack=P.step(stack,code); G.moves.push(code); applied=G.moves.length; if(isNet()) G.mineAt=applied-1; clearPick(); if(isNet()) sendMove(applied-1,P.top(stack)); show(); if(isNet()) turnAlert(was,S); }
+// One move into the log, made on this device
+function enlog(code){ stack=P.step(stack,code); G.moves.push(code); applied=G.moves.length; if(isNet()) G.mineAt=applied-1; }
+const sendFrom = n => { if(isNet()&&G.moves.length>n) sendMoves(n); };
+function setAhead(c,m){ G.q={k:P.aheadKey(c),r:(G.q?G.q.r:0)+1,m}; sendAhead(); }
+// The first player has finished: the moves made ahead take their place in the log. The second player's device does it (or this one, when it plays both). all: do it anyway, because that device doesn't answer
+let placeT=0; function placeAhead(all){ clearTimeout(placeT); const n=G.moves.length, c=C(), a=aheadAt(G,stack,n), out=[]; if(!a||a.k||E.both(c)) return out;
+  if(!(G.ai||shared()||seated()&&!isTable()&&G.mySeat===c.cur||all)){ if(seated()||isTable()){ const g=G; placeT=setTimeout(()=>{ if(G!==g||ui.home||G.moves.length!==n||quiet()) return; if(!isTable()&&!madeAhead(G,C()).X.done) return; const was=S, l=placeAhead(true); if(l.length){ show(l); turnAlert(was,S); } },2600); } return out; }
+  for(const code of G.q.m){ try{ enlog(code); }catch(_){ break; } out.push(shown()); } sendFrom(n); return out.filter((x,i)=>x.fx.length||i===out.length-1); }
+// w: the computer's seat when it's the computer's move
+function commit(code,w){ const was=S, c=C(), side=w!=null&&canAct(), n=G.moves.length; let l;
+  if(!side) clearPick();
+  if(usual(G)&&E.both(c)&&(w||seatIn(G))===opp(c.first)){ const a=aheadAt(G,stack,n); setAhead(c,[...(a?G.q.m:[]),code]); const X=madeAhead(G,c).X; if(side){ aside([X],w); return; } l=[{...tableNow(),fx:X.fx}]; }
+  else { enlog(code); const st=C(); l=[shown()]; sendFrom(n); l.push(...placeAhead()); if(side){ aside([st],w); return; } }
+  show(l); if(isNet()) turnAlert(was,S); }
 function act(a){
-  if(!live()) return false; const no=E.why(S,a); if(no){ snd('no'); toast(no); return false; } if(G.lesson&&!lessonAllows(a)) return false;
+  if(!live()) return false; const no=whyNot(a); if(no){ snd('no'); toast(no); return false; } if(G.lesson&&!lessonAllows(a)) return false;
   hap('light'); hurry=false; G.mineU=false; commit(P.encode(a)); return true; }
 
 // ---------- taking back ----------
@@ -4520,12 +4602,16 @@ const UNDOS=200;                                         // between devices move
 function undoCount(){                                     // how many moves the button takes back now, or a reason why none
   if(!G||!S||watching()) return 'There’s nothing to take back.'; if(G.lesson) return 'A lesson only goes forward. You can start it again from the menu.';
   if((playing||V!==S)&&!(G.ai&&theirs())) return 'Wait until everything has settled.'; if(stack.length<2) return G.moves.length?'Everything is taken back already.':'Nobody has done anything yet.'; if(S.over&&isNet()) return 'The game is over.';
-  if(G.moves.reduce((n,c)=>n+(c==='u'),0)>=UNDOS) return 'Take-back has been used too often in this game.';
-  let n=1; if(G.ai){ const me=opp(G.ai.seat); while(n<stack.length&&stack[stack.length-n].by!==me) n++; if(n>=stack.length) return 'You haven’t done anything yet.'; } else if(!(shared()||isTable()||S.by===mine(S))) return `${nm(S.by)} moved last, so yours stays.`;
-  return stack[stack.length-1-n].shown===S.shown?n:'New cards have been turned over since then, so it can’t be taken back.'; }
+  if(G.moves.reduce((n,c)=>n+(c==='u'),0)>=UNDOS) return 'Take-back has been used too often in this game.'; const c=C(), turned='New cards have been turned over since then, so it can’t be taken back.', me=seatIn(G), ah=aheadAt(G,stack,G.moves.length);
+  if(E.both(c)&&usual(G)&&me===opp(c.first)&&ah){ const l=G.q.m.map(P.decode); return E.ahead(c,l.slice(0,-1)).X.shown===E.ahead(c,l).X.shown?1:turned; }      // the last move made ahead
+  let n=1; if(G.ai){ while(n<stack.length&&stack[stack.length-n].by!==me) n++; if(n>=stack.length) return 'You haven’t done anything yet.'; } else if(!(shared()||isTable()||c.by===mine(S))) return `${nm(c.by)} moved last, so yours stays.`;
+  if(ah&&!ah.k&&G.ai){ if(stack[stack.length-1-n].key!==c.key&&madeAhead(G,c).X.shown!==c.shown) return turned; } else if(ah&&!ah.k&&(S.wait||stack[stack.length-1-n].key!==c.key)) return `${nm(opp(c.first))} has already used a lamp or a boat, so ${S.wait?'your turn stays ended':'the lamps stay'}.`;
+  return stack[stack.length-1-n].shown===c.shown?n:turned; }
 const canUndo = () => typeof undoCount()==='number';
-function undo(){ const n=undoCount(); if(typeof n!=='number'){ snd('no'); toast(n); return; } if(playing) jump(); G.mineU=true; if(G.booked){ unbook(); G.booked=false; } ui.over=false; ui.overSeen=null; hurry=false; clearTimeout(aiT); clearTimeout(overT); clearPick();
-  for(let i=0;i<n;i++){ stack=P.step(stack,'u'); G.moves.push('u'); applied=G.moves.length; if(isNet()){ G.mineAt=applied-1; sendMove(applied-1,P.top(stack)); } } hap('light'); show(); }
+function undo(){ const n=undoCount(); if(typeof n!=='number'){ snd('no'); toast(n); return; } if(playing) jump(); G.mineU=true; if(G.booked){ unbook(); G.booked=false; } ui.over=false; ui.overSeen=null; hurry=false; clearTimeout(aiT); clearTimeout(overT); clearPick(); hap('light');
+  const c=C(), at=G.moves.length; if(E.both(c)&&usual(G)&&seatIn(G)===opp(c.first)&&aheadAt(G,stack,at)){ setAhead(c,G.q.m.slice(0,-1)); show([{...tableNow(),fx:[{k:'undo',w:seatIn(G)}]}]); return; }
+  // (one of the moves that were made ahead: it must not come back if the first player takes back being done)
+  const mineAhead=G.q&&G.q.m.length&&c.key&&P.aheadKey(c)===G.q.k&&stack[stack.length-n].by===opp(c.first); for(let i=0;i<n;i++) enlog('u'); sendFrom(at); if(mineAhead) setAhead(C(),[]); show([{...tableNow(),fx:C().fx}]); }
 
 let toastT=0;
 function toast(t,p,ms){ ui.toastQ.push({t,p:p||'',ms:ms||(p?4600:2600)}); if(ui.toastQ.length>3) ui.toastQ.shift(); nextToast(); }
@@ -4584,13 +4670,13 @@ function render(){
 function linkDot(){ if(!isNet()) return ''; const near=NEAR.has(G.gid), st=near?NEAR.status:G.net.internet?NET.status:'off', ok=st==='online'||G.net.sound&&SND.started; return `<button class="dot ${ok?'on':'warn'}" data-act="link" aria-label="Connection: ${ok?'connected':'not connected'}"><i></i><small>${!ok?'Offline':near?'Nearby':G.net.internet?'Online':'Sound'}</small></button>`; }
 // Playing by sound: chirp the last move again, or turn the microphone back on after the page was closed.
 const quick=()=>!isNet()||isTable()||!G.net.sound?'':`<button class="ib" data-act="${SND.started?'qresend':'soundon'}" aria-label="${SND.started?'Chirp the last move again':'Turn sound on'}">${ic(SND.started?'again':'sound')}</button>`;
-function plate(w){ const on=!V.over&&V.cur===w, p=V.P[w], pn=planned(), next=pn&&pn.S&&!playing?pn.S.P[w]:null, g=k=>{ const n=pocket(w,k), m=next?next[k]:n; return `<i class="n-${GI[k]} ${m>n?'up':m<n?'dn':''}">${ic(GI[k])}${m}</i>`; }, s=V.over?V.over[w].sum:null, pts=pocket(w,'s'), np=next?next.s:pts;
-  return `<button class="pl ${w} ${on?'on':''} ${ui.isle&&ui.isle.w===w&&!ui.isle.auto?'open':''}" data-act="plate" data-w="${w}" aria-label="${nm(w)}: ${E.pl(p.s,'point')}, ${p.w} wood, ${p.g} glass, ${p.c} coral, ${E.pl(p.p,'pearl')}${p.bag?', a shelter':''}. Look at the island"><span class="nm">${lampIc(w)}<b>${isMe(w)?'You':nm(w)}</b>${V.first===w&&!V.over?`<em class="fi">1st</em>`:''}<em class="n-point ${np>pts?'up':np<pts?'dn':''}">${ic('point')}${s!=null?s:np}</em></span><span class="nu">${['w','g','c','p'].map(g).join('')}${pocket(w,'bag')?`<i class="n-bag">${ic('shelter')}</i>`:''}</span></button>`; }
+function plate(w){ const on=acts(V,w), done=bothNow(V)&&!on, p=V.P[w], pn=planned(), next=pn&&pn.S&&!playing?pn.S.P[w]:null, g=k=>{ const n=pocket(w,k), m=next?next[k]:n; return `<i class="n-${GI[k]} ${m>n?'up':m<n?'dn':''}">${ic(GI[k])}${m}</i>`; }, s=V.over?V.over[w].sum:null, pts=pocket(w,'s'), np=next?next.s:pts;
+  return `<button class="pl ${w} ${on?'on':''} ${ui.isle&&ui.isle.w===w&&!ui.isle.auto?'open':''}" data-act="plate" data-w="${w}" aria-label="${nm(w)}: ${E.pl(p.s,'point')}, ${p.w} wood, ${p.g} glass, ${p.c} coral, ${E.pl(p.p,'pearl')}${p.bag?', a shelter':''}. Look at the island"><span class="nm">${lampIc(w)}<b>${isMe(w)?'You':nm(w)}</b>${V.first===w&&!V.over?`<em class="fi">1st</em>`:''}${done?`<em class="dn_">${ic('tick')}done</em>`:''}<em class="n-point ${np>pts?'up':np<pts?'dn':''}">${ic('point')}${s!=null?s:np}</em></span><span class="nu">${['w','g','c','p'].map(g).join('')}${pocket(w,'bag')?`<i class="n-bag">${ic('shelter')}</i>`:''}</span></button>`; }
 function topHTML(){ return `<button class="ib" data-act="menu" aria-label="Menu">${ic('menu')}</button><div class="pls">${plate('A')}${plate('B')}</div>${quick()}${linkDot()}`; }
 
 // ---------- the nights: a line with the moon on it, and the storms ----------
 function skyHTML(){ const N=E.nights(V), at=n=>((n-.5)/N*100).toFixed(2)+'%'; let h=''; for(let n=1;n<=N;n++){ const s=E.stormAt(V,n); h+=s>=0?`<i class="st ${n<V.night?'gone':''}" style="left:${at(n)}">${ic('storm')}</i>`:`<i class="${n<V.night?'gone':''}" style="left:${at(n)}"></i>`; }
-  const s=E.stormAt(V,V.night)>=0&&!V.over; return `<button data-act="nights" aria-label="Night ${V.night||1} of ${N}. The nights and storms"><b>${V.over?'The end':`Night ${V.night||1}`}</b><span class="tr">${h}<u style="left:${at(V.night||1)}">${ic('moon')}</u></span>${s?`<em>Storm tonight</em>`:''}</button>`; }
+  const s=E.stormAt(V,V.night)>=0&&!V.over; return `<button data-act="nights" aria-label="Night ${V.night||1} of ${N}. The nights and storms"><b>${V.over?'The end':`Night ${V.night||1}`}</b><span class="tr">${h}<u style="left:${at(V.night||1)}">${ic('moon')}</u></span>${s?`<em>Storm tonight</em>`:''}${ui.note&&!V.over?`<span class="nt_ ${ui.note.w}">${lampIc(ui.note.w)}<span>${nm(ui.note.w)} ${esc(ui.note.t)}</span></span>`:''}</button>`; }
 
 // ---------- goals ----------
 function toolsHTML(){ return V.goals.map((q,i)=>{ const W=E.GOALS[q.k], c=w=>{ const j=q.by.indexOf(w); if(j>=0) return `<b class="${w} ok">${lampIc(w)}+${RULE.goal[j]}</b>`; const [n,m]=W.now(V.P[w],V); return `<b class="${w}">${lampIc(w)}${Math.min(n,m)}<s>/${m}</s></b>`; };
@@ -4601,12 +4687,13 @@ const dropN=st=>{ const p=st.P[st.cur]; return E.stock(p)-E.storeOf(p); };
 function sayText(){
   if(G.lesson&&!playing&&!V.over) return ''; if(playing) return ui.cap||''; const w=V.cur, mineNow=live(), who_=shared()||isTable()?`<b>${nm(w)}:</b> `:'';
   if(V.over) return ui.over?'':V.over.win?`${who(V.over.win,1)} ${does(V.over.win,'win')}, ${V.over[V.over.win].sum} to ${V.over[opp(V.over.win)].sum}`:`A draw: ${V.over.A.sum} each`;
-  if(!mineNow){ const t={keeper:'is choosing a keeper',lamp:'is choosing a place for a lamp',boat:'is sending boats',take:'is using lamps and boats',drop:'is putting goods back',storm:'is paying for the storm'}[V.ph]||'is choosing'; return `${nm(w)} ${t}…`; }
+  if(!mineNow&&seated()&&!isTable()&&(bothNow(V)||V.wait)) return V.wait?'The night ends…':`You are done. ${nm(opp(mine(V)))} is still using lamps and boats…`;
+  if(!mineNow){ if(V.ph==='take'&&V.apart==='boats'&&usual(G)&&V.cur===V.first&&!isTable()) return `${nm(w)} goes first: tonight you take turns`; const t={keeper:'is choosing a keeper',lamp:'is choosing a place for a lamp',boat:'is sending boats',take:'is using lamps and boats',drop:'is putting goods back',storm:'is paying for the storm'}[V.ph]||'is choosing'; return `${nm(w)} ${t}…`; }
   if(ui.isle||ui.tips) return ''; const s=ui.sel;
   switch(V.ph){
     case 'keeper': return who_+'Choose who you play as'; case 'lamp': return s?'':who_+`Put lamp ${V.P[w].lamps.length+1} of ${RULE.lamps} on the shore`; case 'boat': return s?'':who_+`Choose ${E.pl(RULE.boats-V.P[w].boats.length,'square')} for your boats`;
     case 'drop': return who_+`Your store holds ${E.storeOf(V.P[w])}: put ${dropN(V)} back`; case 'storm': return who_+`Storm! Pay ${stormText(w)}`; }
-  if(V.ask) return who_+(V.ask.k==='any'?`Take ${WORDS.card(V.ask.g)}`:'Take one of these buildings, or none'); return s?'':who_+(E.open(V.P[w])?'Use your lamps and boats':'Everything is used: end your turn'); }
+  if(V.ask) return who_+(V.ask.k==='any'?`Take ${WORDS.card(V.ask.g)}`:'Take one of these buildings, or none'); return s?'':who_+(E.open(V.P[w])?'Use your lamps and boats':'Everything is used: tap I’m done'); }
 const stormText=w=>{ const q=E.stormAsk(V,w); return q.n?`${E.pl(q.n,'good')}${q.same?' of the same kind':q.mix?', all different':''}, or ${E.pl(q.pts,'point')}`:'nothing'; };
 function drawSay(){ sayNow(); fitInfo(); }      // its height decides how much room the panel has
 function sayNow(){ if(!V||ui.home) return; const l=$('#say'), les=G.lesson&&!V.over&&!playing; l.classList.toggle('les',!!les); if(les){ put('say',lessonHTML()); placeLesson(); lessonRing(); return; } const t=sayText(), a=playing?ui.act:V.over?V.over.win:V.cur; put('say',t?`<span class="${a||''}"><em>${fmt(t)}</em>${theirs()&&!hurry?btn('skip','Skip','','sk'):''}</span>`:theirs()&&!hurry?`<span class="${a||''}">${nm(opp(mine(V)))}…${btn('skip','Skip','','sk')}</span>`:'');  if(wide()) placeLesson(); else l.style.left=l.style.top=l.style.width=''; }
@@ -4649,9 +4736,9 @@ function goalInfo(i){ const q=V.goals[i], W=E.GOALS[q.k]; return head(ic('goal')
 
 // what this move brings, worked out by playing it on a copy. Results that turn over a card stay unknown until it's really done
 let planK='', planV=null;
-function planned(){ if(!V||playing||!ui.sel||!live()) return null; const a=selAct(); if(!a||E.why(V,a)) return null; const k=V.v+':'+P.encode(a); if(k!==planK){ planK=k; const S1=E.apply(V,a,true); planV=S1.shown!==V.shown?{hid:true}:{S:S1}; } return planV; }
+function planned(){ if(!V||playing||!ui.sel||!live()) return null; const a=selAct(); if(!a||E.why(V,a)) return null; const k=myKey(V)+V.v+':'+P.encode(a); if(k!==planK){ planK=k; const S1=E.apply(V,a,true); planV=S1.shown!==V.shown?{hid:true}:{S:S1}; } return planV; }
 function gainsHTML(){ const pn=planned(); if(!pn||!pn.S) return ''; const w=V.cur, l=[], p=pn.S.P[w]; for(const f of pn.S.fx) if(f.w===w){ if(f.k==='gain') l.push(`<i class="up">+${gi(f.s)}${WORDS.src(f.src)?`<small>${esc(WORDS.src(f.src))}</small>`:f.src==='moon'?'<small>moon</small>':''}</i>`); if(f.k==='lose') l.push(`<i class="dn">−${gi(f.s)}</i>`); if(f.k==='street') l.push(f.n?`<i class="up">${star('+'+f.n)}<small>full street, at the end</small></i>`:'<i>A full street, no points</i>'); if(f.k==='goal') l.push(`<i class="up">${star('+'+f.n)}<small>goal</small></i>`); }
-  const over=E.stock(p)-E.storeOf(p); return (l.length?`<div class="gn">${l.join('')}</div>`:'')+(over>0&&V.ph==='take'?`<p class="wn">Your store holds ${E.storeOf(p)}. At the end of your turn you would put ${over} back.</p>`:''); }
+  const over=E.stock(p)-E.storeOf(p); return (l.length?`<div class="gn">${l.join('')}</div>`:'')+(over>0&&V.ph==='take'?`<p class="wn">Your store holds ${E.storeOf(p)}. When you are done you put ${over} back.</p>`:''); }
 
 // the pickers: goods as big buttons. Every tap adds one; the number starts again after the last
 const gtile=(act,g,n,max,x='')=>`<button class="gt ${n?'on':''}" data-act="${act}" data-g="${g}" ${max?'':'disabled'} aria-label="${E.GOODS[g]}: ${n} of ${max}" ${x}>${ic(GI[g])}<b>${n}</b><small>of ${max}</small></button>`;
@@ -4677,7 +4764,7 @@ function selHTML(){ const s=ui.sel, w=s.w, p=V.P[w]; switch(s.k){
   case 'drop': return `<h4>${ic('isle')}<span>Put ${E.pl(dropN(V),'good')} back</span></h4><p>Your store holds ${E.storeOf(p)}. You have ${E.stock(p)}.</p>${stepper('dropg',s.s,['w','g','c','p'],p)}`;
   case 'storm': { const q=E.stormAsk(V,w), o=(m,i,t,n,dis)=>`<button class="op ${s.m===m?'on':''}" data-act="stormm" data-m="${m}" ${dis?'disabled':''}>${ic(i)}<span>${t}<small>${n}</small></span></button>`; const pay=o('g','drift',`Pay ${E.pl(q.n,'good')}`,!canPay(w)?q.same&&q.n>1?`you don’t have ${q.n} of the same kind`:q.mix&&q.n>1?`you don’t have ${q.n} different goods`:'you don’t have enough':q.same?'all of the same kind':q.mix?'all different':'any goods',!canPay(w)), rest=`${o('s','point',`Lose ${E.pl(Math.min(p.s,q.pts),'point')}`,`you have ${p.s}`)}${p.bag?o('b','shelter','Use your shelter','you pay nothing'):''}`; return `<div class="ops">${canPay(w)?pay+rest:rest+pay}</div>${s.m==='g'?stepper('stormg',s.s,['w','g','c','p'],p):''}`+(G.lesson?'':linesHTML(deep('storm',V))); }
   case 'keeper': return `<div class="n2">${V.P[w].deal.map((id,i)=>{ const K=WORDS.keeperK(id); return `<button class="nb kb ${s.i===i?'on':''}" data-act="newi" data-i="${i}">${thumb('keeper',id)}<b class="tt">${esc(K.name)}</b><small>${esc(K.job)}</small><p>${WORDS.keeper(id,V.x)}</p></button>`; }).join('')}</div>`+(s.i!=null?linesHTML(deep('keeper',V,p.deal[s.i])):'');
-  case 'end': return head(ic('flag'),'End your turn?','unsel')+(E.open(p)?`<p>You haven’t used these yet. They do nothing if you end your turn now:</p>${useChips(w)}`:'<p>Everything is used.</p>')+(E.stock(p)>E.storeOf(p)?`<p class="wn">Your store holds ${E.storeOf(p)}: next you put ${E.stock(p)-E.storeOf(p)} back.</p>`:'');
+  case 'end': return head(ic('flag'),'Done for tonight?','unsel')+(E.open(p)?`<p>You haven’t used these yet. If you are done now, they do nothing tonight:</p>${useChips(w)}`:'<p>Everything is used.</p>')+(E.stock(p)>E.storeOf(p)?`<p class="wn">Your store holds ${E.storeOf(p)}: next you put ${E.stock(p)-E.storeOf(p)} back.</p>`:'');
   } return ''; }
 const cap1=t=>{ let i=t.search(/[a-z]/); const m=/^\{\w+\} /.exec(t); if(m) return t; return i<0?t:t.slice(0,i)+t[i].toUpperCase()+t.slice(i+1); };
 const canPay=w=>E.legal(V).some(a=>a.t==='storm'&&!['s','b'].includes(a.s));
@@ -4686,7 +4773,7 @@ const ferryText=(s,p)=>`<p>${s.a==null?'Tap the boat you want to move.':s.b==nul
 function useChips(w){ const p=V.P[w], l=[]; for(const x of p.lamps) if(!x.u&&x.p<12){ const k=V.lay[x.p]; l.push(`<button class="uc" data-act="use" data-p="${x.p}">${ic(PI[k])}<span>${esc(PLACES[k].name)}</span></button>`); } for(const b of p.boats) if(!b.u){ const x=V.water[b.q]; l.push(`<button class="uc bt" data-act="use" data-q="${b.q}">${ic('boat')}<span>${x.h?esc(HOUSES[x.h].name):gi(DRIFT[x.g])}</span></button>`); }
   if(!G.lesson&&E.ferryLeft(p)>0&&p.boats.some(b=>!b.u)) l.push(`<button class="uc" data-act="power">${ic('ferry')}<span>Move a boat</span></button>`); return `<div class="ucs">${l.join('')}</div>`; }
 // what happened since this player last did something
-function recap(){ if(G.lesson) return ''; const l=V.log||[], me=mine(V); let i=l.length-1; while(i>=0&&!(l[i].w===me)) i--; const r=l.slice(Math.max(0,i+1,l.length-6)); return r.length?`<div class="rc">${r.map(x=>`<p>${logText(x)}</p>`).join('')}</div>`:''; }
+function recap(){ if(G.lesson) return ''; const me=mine(V), two=bothNow(V)||V.wait, l=two?(V.log||[]).filter(x=>x.w===opp(me)&&x.n===V.night&&!/^lights/.test(x.t)):V.log||[]; let i=l.length-1; while(i>=0&&!(l[i].w===me)) i--; const r=l.slice(Math.max(0,i+1,l.length-6)); return r.length?`<div class="rc">${r.map(x=>`<p>${logText(x)}</p>`).join('')}</div>`:''; }
 const logText=l=>`${l.w?lampIc(l.w)+' ':''}${l.w?`${who(l.w,1)} ${isMe(l.w)?youSay(l.t):esc(l.t)}`:esc(l.t)}`;
 // the log says 'takes a shelter.' of everyone; to the player themselves it's 'take a shelter.'
 const youSay=t=>esc(t).replace(/^(\w+)/,v=>({has:'have',goes:'go',pays:'pay',plays:'play',reaches:'reach',finishes:'finish',uses:'use',loses:'lose',takes:'take',gives:'give'}[v]||v.replace(/s$/,'')));
@@ -4696,9 +4783,9 @@ function idleHTML(){ const w=mine(V), me=live()||mineShown(); if(V.over) return 
   if(V.ph==='take'&&!V.ask) return `${!lesTalk()&&E.open(V.P[w])?`<small class="lb">Still to use${G.lesson?'':', in any order'}</small>${useChips(w)}`:''}<div class="i3">${map}${side}</div>`;
   if(V.ph==='boat') return `<p>Two of your beams cross in more squares than you have boats. Tap the squares your boats go to.</p><div class="cx">${E.boatSpots(V,w).map(q=>waterChip(q,w)).join('')}</div>`;
   return `${G.lesson?'':'<p class="nt">Tap a place on the shore, or slide your finger along it, to see its beam.</p>'}<div class="i3">${map}${side}</div>`+(V.night>1&&V.P.A.lamps.length+V.P.B.lamps.length<2?recap():''); }
-function tipsHTML(){ const h=ui.hint&&ui.hint.s===S?ui.hint.list:null; return head(ic('bulb'),live()?'Ideas':'Ideas are for your turn','uninfo')+(!live()?'<p>Wait for your turn, then tap here again.</p>':!h?'<p>Thinking…</p>':h.map((t,n)=>`<button class="tipb ${ui.tip===n?'on':''}" data-act="tip" data-n="${n}">${ic('bulb')}<span><b>${fmt(t.label)}</b><small>${fmt(t.why)}</small>${ui.tip===n?(t.more||[]).map(m=>`<small>${fmt(m)}</small>`).join('')+'<small class="do">'+tipDo(t.a)+'</small>':''}</span></button>`).join('')||'<p>No ideas here.</p>'); }
+function tipsHTML(){ const h=hintNow(); return head(ic('bulb'),live()?'Ideas':'Ideas are for your turn','uninfo')+(!live()?'<p>Wait for your turn, then tap here again.</p>':!h?'<p>Thinking…</p>':h.map((t,n)=>`<button class="tipb ${ui.tip===n?'on':''}" data-act="tip" data-n="${n}">${ic('bulb')}<span><b>${fmt(t.label)}</b><small>${fmt(t.why)}</small>${ui.tip===n?(t.more||[]).map(m=>`<small>${fmt(m)}</small>`).join('')+'<small class="do">'+tipDo(t.a)+'</small>':''}</span></button>`).join('')||'<p>No ideas here.</p>'); }
 // an idea only points: the player does it
-const tipDo=a=>a.t==='end'?'To do it, tap End your turn.':['lamp','boat','place','take'].includes(a.t)?'It glows in the bay. To do it, tap it there.':'To do it, choose it here.';
+const tipDo=a=>a.t==='end'?'To do it, tap I’m done.':['lamp','boat','place','take'].includes(a.t)?'It glows in the bay. To do it, tap it there.':'To do it, choose it here.';
 function infoHTML(){
   if(!G.known) return ''; if(ui.isle&&!ui.isle.auto) return isleInfo(ui.isle.w); if(playing) return mineShown()&&V.ph==='take'&&!V.ask?idleHTML():idleBusy(); const i=ui.info; if(i) switch(i.k){ case 'place': return placeInfo(i.p); case 'water': return waterInfo(i.q); case 'house': return head(ic(KI[i.id[0]]),esc(HOUSES[i.id].name))+houseHTML(i.id,mine(V))+linesHTML(deep('house',V,i.id)); case 'goal': return goalInfo(i.i); }
   if(ui.tips) return tipsHTML(); if(ui.sel) return selHTML(); return idleHTML(); }
@@ -4708,10 +4795,10 @@ const goodsBtn=s=>`<span>${gi(s)}</span>`;
 // a step of a lesson that is only to be read: nothing to press but Next
 const lesTalk=()=>{ if(!G.lesson||playing) return false; const s=lstep(); return !!s&&!s.want; };
 function mainBtn(){ if(lesTalk()) return ''; const s=ui.sel, off=t=>btn('go',t,'','main off'), w=mine(V);
-  if(V.over) return isTable()?btn('home','Home','','main'):btn('showover','Show the points','','main'); if(!live()) return btn('noop',watching()?'The other device is playing':mineShown()?'…':'Not your turn','','main off','disabled');
-  if(!s) return V.ph==='lamp'?off('Choose a place'):V.ph==='boat'?off('Choose a square'):btn('endturn','End your turn','',E.open(V.P[w])?'pl2':'main');
+  if(V.over) return isTable()?btn('home','Home','','main'):btn('showover','Show the points','','main'); if(!live()) return btn('noop',watching()?'The other device is playing':mineShown()?'…':bothNow(V)?'You are done':'Not your turn','','main off','disabled');
+  if(!s) return V.ph==='lamp'?off('Choose a place'):V.ph==='boat'?off('Choose a square'):btn('endturn','I’m done','',E.open(V.P[w])?'pl2':'main');
   const a=selAct(), no=!a||E.why(V,a), y=(t,x='')=>no?off(t):btn('go',t,x,'main');
-  switch(s.k){ case 'lamp': return y(s.m!=null?'Put lamp and mirror here':'Put the lamp here'); case 'boat': return y('Send a boat here'); case 'end': return btn('go',E.open(V.P[w])?'End it anyway':'End your turn','','main');
+  switch(s.k){ case 'lamp': return y(s.m!=null?'Put lamp and mirror here':'Put the lamp here'); case 'boat': return y('Send a boat here'); case 'end': return btn('go',E.open(V.P[w])?'I’m done anyway':'I’m done','','main');
     case 'use': switch(s.key){ case 'wood': case 'glass': case 'coral': return y(`Take 1 ${s.key}`); case 'drift': return y('Turn over the card'); case 'look': return y(`Look at ${RULE.look} buildings`); case 'shelter': return y('Take the shelter'); case 'trade': return y(no?'Choose what you swap':`Swap ${s.give.length>1?s.give.length+' goods':'it'}`); case 'sell': return y(no?'Choose what you sell':`Sell for ${E.pl(RULE.sell[E.worth(s.s)],'point')}`); case 'pearl': return y(E.has(V.P[w],'dive').length?'Take a pearl':s.s?'Swap it for a pearl':'Choose what you give'); case 'bell': return y(s.s?`Take 1 ${E.GOODS[s.s]}, go first`:'Choose what you take'); case 'ferry': return y(s.a==null?'Choose a boat':s.b==null?'Choose a square':'Move the boat');
       case 'build': return !V.P[w].dock.length?off('Nothing to build'):s.r==null?off(E.covers(V.P[w],E.costOf(V.P[w],V.P[w].dock[s.i||0]))?'Choose a street':'You can’t pay for it now'):s.r==='x'?y(s.s?`Throw away, take 1 ${E.GOODS[s.s]}`:'Choose what you take'):y('Build it'); } break;
     case 'power': return y(s.a==null?'Choose a boat':s.b==null?'Choose a square':'Move the boat');
@@ -4721,7 +4808,7 @@ function mainBtn(){ if(lesTalk()) return ''; const s=ui.sel, off=t=>btn('go',t,'
 function actsHTML(){ if(!G.known) return ''; const s=ui.sel, un=`<button class="btn un ${canUndo()?'':'off'}" data-act="undo">${ic('undo')}Undo</button>`, tips=`<button class="btn sq ${ui.tips?'on':''}" data-act="tips">${ic('bulb')}Ideas</button>`, no=s&&s.k==='new'&&live()&&s.r!=='x'?btn('neither','None','','sq2'):''; return (G.lesson?'':un)+mainBtn()+no+(isTable()||G.lesson||V.over?'':tips); }
 function drawDeck(){ if(!V) return; if(!$('#info')) put('deck','<div id="nets"></div><div id="infow"><div id="info"></div><button id="more" data-act="more"></button></div><div id="acts"></div>'); put('nets',isNet()?SYNC.banner((t,a,l)=>`<div class="nbar"><span>${t}</span>${l?`<button class="btn" ${a}>${l}</button>`:''}</div>`):'');
   const h=infoHTML(), k=infoKey(); if(put('info',h)){ if(ui.infoK!==k) $('#info').scrollTop=0; fillThumbs(); } ui.infoK=k; put('acts',actsHTML()); fitInfo(); }
-const infoKey=()=>JSON.stringify([ui.isle&&ui.isle.w,ui.info,ui.tips,ui.sel&&[ui.sel.k,ui.sel.p,ui.sel.q],V.v]);
+const infoKey=()=>JSON.stringify([ui.isle&&ui.isle.w,ui.info,ui.tips,ui.sel&&[ui.sel.k,ui.sel.p,ui.sel.q],myKey(V)]);
 // The panel keeps its height, so nothing else on the screen moves. What doesn't fit opens over the bay: with the arrow, or by itself when this player asked to read something
 function fitInfo(){ const e=$('#info'), b=$('#more'); if(!e||!b) return; const asked=!!ui.info||ui.tips, up=!wide()&&!playing&&(ui.more||asked); e.classList.remove('open','cl'); const over=e.scrollHeight>e.clientHeight+6, big=up&&over; e.classList.toggle('open',big); e.classList.toggle('cl',e.scrollHeight>e.clientHeight+6); const show=!wide()&&!playing&&(big&&ui.more||over&&!big); b.className=show?'on':''; if(show){ b.innerHTML=ic(big?'less':'more'); b.setAttribute('aria-label',big?'Show less':'Show everything'); } }
 
@@ -4753,7 +4840,7 @@ const spotFor=a=>!a?null:a.t==='lamp'||a.t==='place'?{k:'place',p:a.p}:a.t==='bo
 function drawMarks(){ if(!V||ui.home) return; const l=[], w=mine(V), s=ui.sel, add=(at,k)=>{ if(at) l.push({at,k}); }, pl_=p=>({k:'place',p}), wa=q=>({k:'water',q}), m=V.moon[V.night-1]; if(m&&!V.over) add(wa(m.q),'moon');
   if(playing||V.over){ setMarks(l); return; } const step=G.lesson&&lstep();
   if(step&&step.want&&!G.lesson.go){ const t=step.want; (Array.isArray(t.q)?t.q:[t.q]).forEach(q=>add(spotFor({...t,q}),'hint')); (step.glow||[]).forEach(g=>add(g,'hint')); } else if(step&&!G.lesson.go){ (step.glow||[]).forEach(g=>add(g,'hint')); (step.shut||[]).forEach(g=>add(g,'no')); }
-  else if(live()){ const p=V.P[w]; if(ui.tips&&ui.tip!=null&&ui.hint&&ui.hint.s===S){ const t=ui.hint.list[ui.tip]; if(t) add(spotFor(t.a),'hint'); }
+  else if(live()){ const p=V.P[w]; if(ui.tips&&ui.tip!=null&&hintNow()){ const t=hintNow()[ui.tip]; if(t) add(spotFor(t.a),'hint'); }
     else if(V.ph==='lamp'){ if(s&&s.mir) E.beam({p:s.p}).filter(q=>mirrorOK(s,q)).forEach(q=>add(wa(q),s.m===q?'on':'can')); else for(const n of E.lampSpots(V,w)) if(!s||s.p!==n) add(pl_(n),'can'); }
     else if(V.ph==='boat') for(const q of E.boatSpots(V,w)) add(wa(q),s&&s.q===q?'on':'can');
     else if(V.ph==='take'&&!V.ask){ const moving=s&&(s.key==='ferry'||s.k==='power'); if(moving){ if(s.a==null) p.boats.forEach(b=>{ if(!b.u) add(wa(b.q),'can'); }); else { add(wa(s.a),'on'); E.NEXT[s.a].filter(q=>ferryOK(s,q)).forEach(q=>add(wa(q),s.b===q?'on':'can')); } } else { p.lamps.forEach(x=>{ if(!x.u&&x.p<12) add(pl_(x.p),s&&s.k==='use'&&s.p===x.p?'on':'can'); }); p.boats.forEach(b=>{ if(!b.u) add(wa(b.q),s&&s.k==='take'&&s.q===b.q?'on':'can'); }); } } }
@@ -4770,7 +4857,7 @@ function selAct(){ const s=ui.sel; if(!s) return null; switch(s.k){
     case 'sell': case 'bell': return s.s?{...a,s:s.s}:null; case 'ferry': return s.b==null?null:{...a,a:s.a,b:s.b};
     case 'build': return s.r==null?null:s.r==='x'?s.s?{...a,i:s.i,r:'x',s:s.s}:null:{...a,i:s.i,r:s.r}; } return a; } } return null; }
 const mirrorOK=(s,q)=>!E.lampWhy(V,s.w,{p:s.p,m:q,d:'l'})||!E.lampWhy(V,s.w,{p:s.p,m:q,d:'r'});
-const ferryOK=(s,q)=>!E.why(V,s.k==='power'?{t:'ferry',a:s.a,b:q}:{t:'place',p:s.p,a:s.a,b:q});
+const ferryOK=(s,q)=>!whyNot(s.k==='power'?{t:'ferry',a:s.a,b:q}:{t:'place',p:s.p,a:s.a,b:q});
 // When there is only one street, or only one thing to choose, it's chosen already
 const firstStreet=id=>{ const p=V.P[V.cur], f=E.free(V,p); return E.covers(p,E.costOf(p,id))&&f.length===1?f[0]:null; };
 const only=l=>l.length===1?l[0]:'';
@@ -4788,7 +4875,7 @@ function look(i){ const same=ui.info&&JSON.stringify(ui.info)===JSON.stringify(i
 
 // After a move of either player: is what was chosen still possible? Some moments ask for a choice by themselves
 function keepSel(){ if(!V||V.over||!G){ ui.sel=null; return; } if(!live()&&!(V===S&&canAct())){ ui.sel=null; return; } const w=V.cur, s=ui.sel, want=V.ph==='keeper'?'keeper':V.ph==='drop'?'drop':V.ph==='storm'?'storm':V.ask?V.ask.k:'';
-  if(want){ if(!s||s.k!==want||s.w!==w||s.v!==V.v) ui.sel={k:want,w,v:V.v,s:'',i:want==='new'&&V.ask.h.length===1?0:null,r:null,m:want==='storm'?(V.P[w].bag?null:null):null}; return; }
+  if(want){ if(!s||s.k!==want||s.w!==w||s.v!==myKey(V)) ui.sel={k:want,w,v:myKey(V),s:'',i:want==='new'&&V.ask.h.length===1?0:null,r:null,m:want==='storm'?(V.P[w].bag?null:null):null}; return; }
   if(!s||s.w!==w||/^(keeper|drop|storm|any|new)$/.test(s.k)){ ui.sel=null; return; } if(s.k==='lamp'){ if(V.ph!=='lamp'||E.lampWhy(V,w,lampOf(s))) ui.sel=null; return; } if(s.k==='boat'){ if(V.ph!=='boat'||!E.boatSpots(V,w).includes(s.q)) ui.sel=null; return; } if(V.ph!=='take') ui.sel=null;
   else if(s.k==='use'&&!V.P[w].lamps.some(l=>l.p===s.p&&!l.u)||s.k==='take'&&!V.P[w].boats.some(b=>b.q===s.q&&!b.u)) ui.sel=null; }
 
@@ -4815,7 +4902,7 @@ const PICK={
   mirror:()=>{ const s=ui.sel; s.mir=true; changed('mirror'); },nomirror:()=>{ const s=ui.sel; s.mir=false; delete s.m; delete s.d; changed('close'); },mirdir:d=>{ const s=ui.sel; s.d=d.d; changed('mirror'); } };
 function setMirror(q){ const s=ui.sel, ok=d=>!E.lampWhy(V,s.w,{p:s.p,m:q,d}); if(!E.beam({p:s.p}).includes(q)){ snd('no'); toast('The mirror must stand in the beam'); return; } if(!ok('l')&&!ok('r')){ snd('no'); toast('There the beam would leave the bay at once'); return; }
   if(s.m===q){ const d=s.d==='l'?'r':'l'; if(ok(d)) s.d=d; } else { s.m=q; s.d=ok('l')?'l':'r'; } changed('mirror'); }
-function go(){ const a=selAct(); if(!live()||!ui.sel) { snd('no'); toast(live()?V.ph==='lamp'?'First tap a place on the shore':'First choose something':'It’s not your turn'); return; } const no=a?E.why(V,a):missing(); if(no){ snd('no'); hap('bad'); toast(no); return; } act(a); }
+function go(){ const a=selAct(); if(!live()||!ui.sel) { snd('no'); toast(live()?V.ph==='lamp'?'First tap a place on the shore':'First choose something':'It’s not your turn'); return; } const no=a?whyNot(a):missing(); if(no){ snd('no'); hap('bad'); toast(no); return; } act(a); }
 const missing=()=>{ const s=ui.sel; return s.key==='trade'?'Choose what you give and what you get':s.key==='ferry'||s.k==='power'?'Tap your boat, then a square next to it':s.k==='take'||s.k==='new'||s.key==='build'?s.i==null&&s.k==='new'?'Choose one of the buildings':'Choose a street, or the dock':s.k==='keeper'?'Choose one of the two':'Choose your goods'; };
 
 // ---------- a touch in the bay ----------
@@ -4936,8 +5023,8 @@ function mergeStore(){ let t=null, o; try{ t=localStorage.getItem('crosslight.ga
 addEventListener('storage',e=>{ if(e.key!=='crosslight.games') return; mergeStore(); if(ui.home){ render(); return; } const n=G&&!G.lesson&&G.role==='local'&&document.hidden&&(LS.get('games',{})||{})[G.gid]; if(n&&okGame(n,G.gid)&&(n.updated||0)>G.updated&&n.moves.join()!==G.moves.join()){ G=games[G.gid]=n; enter(); } });
 function saveGames(){ mergeStore(); if(LS.set('games',games)){ gone.clear(); full=false; storeKeys=Object.keys(games); try{ storeText=localStorage.getItem('crosslight.games')||''; }catch(_){} } else if(!full){ full=true; toast('This game isn’t being saved','There’s no room left on this device for saved games. Deleting old ones helps.'); } clearTimeout(tellT); tellT=setTimeout(tellOngoing,250); }
 // Pocket Table lists every game in progress on its home page (games-ios/docs/LAYOUT.md). Function declarations, because ?applist=1 needs them before anything else has run.
-function ongoingList(){ return Object.values(games).filter(g=>g&&!g.done&&(g.role!=='join'||g.mySeat||g.table)).sort((a,b)=>(b.changed||b.updated||0)-(a.changed||a.updated||0)).slice(0,20).map(g=>{ let s=null; try{ let st=P.fresh(g); for(const c of g.moves) st=P.step(st,c); s=P.top(st); }catch(_){} if(!s||s.over) return null;
-  const net=g.role!=='local', me=g.ai?E.opp(g.ai.seat):net&&!g.table&&!g.oneSeat?g.mySeat:null, r={id:g.gid,title:g.ai?'You vs computer':`${g.names.A} vs ${g.names.B}`,detail:`Night ${s.night||1} of ${E.nights(s)}`,mode:g.ai?'Vs computer':!net?'One device':g.table?'Table':NEAR.has(g.gid)?'Nearby':'Online',at:g.changed||g.updated||g.created||0}; if(me) r.turn=!!g.ai||s.cur===me; return r; }).filter(Boolean); }
+function ongoingList(){ return Object.values(games).filter(g=>g&&!g.done&&(g.role!=='join'||g.mySeat||g.table)).sort((a,b)=>(b.changed||b.updated||0)-(a.changed||a.updated||0)).slice(0,20).map(g=>{ let s=null, st0=null; try{ let st=P.fresh(g); for(const c of g.moves) st=P.step(st,c); st0=st; s=P.top(st); }catch(_){} if(!s||s.over) return null;
+  const net=g.role!=='local', me=g.ai?E.opp(g.ai.seat):net&&!g.table&&!g.oneSeat?g.mySeat:null, r={id:g.gid,title:g.ai?'You vs computer':`${g.names.A} vs ${g.names.B}`,detail:`Night ${s.night||1} of ${E.nights(s)}`,mode:g.ai?'Vs computer':!net?'One device':g.table?'Table':NEAR.has(g.gid)?'Nearby':'Online',at:g.changed||g.updated||g.created||0}; if(me) r.turn=!!g.ai||waitsFor(g,st0,me); return r; }).filter(Boolean); }
 // Delete, from the list here or from the app's home page. If the game is open, it's left first
 function dropGame(id){ if(!Object.prototype.hasOwnProperty.call(games,id)) return false; if(G&&G.gid===id&&!ui.home) goHome(); if(ui.sheet&&ui.sheet.del===id){ ui.sheet=ui.pending=null; } delete LOOK[id]; forget(id); saveGames(); if(NEAR.on) NEAR.keep(x=>x!==id); render(); renderLayer(); return true; }
 function tellOngoing(){ try{ const a=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.app; if(a) a.postMessage({op:'ongoing',list:ongoingList(),canDelete:true}); }catch(_){} }
@@ -4948,7 +5035,7 @@ function openGame(gid){ G=games[gid]; if(!G) return false; stopListen(); if(ui.n
   if(G.net.internet){ ui.quietUntil=Date.now()+4000; ui.quietCap=Date.now()+6000; NET.connect(G.gid); } else NET.disconnect();
   if(looking(G)&&G.net.internet&&!LOOK[G.gid]) startLook(G); if(isNet()&&(G.mySeat||G.table)&&G.net.internet) NET.publish(G.gid,[alertLine(),P.msgR(G)].filter(Boolean)); return true; }
 const forgetFrames=()=>{ frameK=lookK=seatK=''; marksK='[]'; ghostK='null'; WD.ghost(null); WD.mark([]); };
-function enter(){ tok++; Q.length=0; playing=false; clearTimeout(aiT); clearTimeout(lesT); stack=safeReplay(G); S=V=P.top(stack); applied=G.moves.length; forgetFrames(); Object.assign(ui,{home:false,over:false,overSeen:S.over?G.gid:null,sheet:null,sel:null,isle:null,info:null,tips:false,tip:null,hint:null,act:null,shows:null,more:false,cap:'',invite:G.invited&&!games[G.invited.gid]?G.invited:null}); keepSel(); $('#home').scrollTop=0; seatView(); WD.sync(model(V),{quiet:true}); saveStore(); render(); fitScene(true); aimView(true); showGhost(); after(); }
+function enter(){ tok++; Q.length=0; playing=false; clearTimeout(aiT); clearTimeout(lesT); stack=safeReplay(G); placeAhead(); S=V=tableNow(); applied=G.moves.length; forgetFrames(); Object.assign(ui,{home:false,over:false,overSeen:S.over?G.gid:null,sheet:null,sel:null,isle:null,info:null,tips:false,tip:null,hint:null,act:null,shows:null,more:false,cap:'',invite:G.invited&&!games[G.invited.gid]?G.invited:null}); keepSel(); $('#home').scrollTop=0; seatView(); WD.sync(model(V),{quiet:true}); saveStore(); render(); fitScene(true); aimView(true); showGhost(); after(); }
 function goHome(){ stopListen(); tok++; Q.length=0; playing=false; clearTimeout(aiT); clearTimeout(lesT); ui.home=true; ui.sheet=ui.invite=ui.sel=ui.isle=ui.info=ui.shows=null; ui.over=ui.tips=false; NET.disconnect(); if(SND.started){ SND.stop(); SX.hold(false); } forgetFrames(); G=stack=S=V=null; saveStore(); WD.home(); SX.music('home'); render(); }
 // One line for each finished game: [options, did this device play one side, did it win, points]. Taking back the last move takes it out again
 function note2book(){ const me=solo()||isNet()&&!isTable()&&!shared()&&!watching()?mine(S):null; book=LS.get('book',{})||{}; book[G.gid]=[S.x,me?1:0,me&&S.over.win===me?1:0,me?S.over[me].sum:Math.max(S.over.A.sum,S.over.B.sum)]; LS.set('book',book); }
@@ -4957,15 +5044,20 @@ function unbook(){ book=LS.get('book',{})||{}; delete book[G.gid]; LS.set('book'
 // ===== UI 5: links between devices, everything you can tap, start =====
 const invite=g=>[P.msgN(g)], SITE='https://jeremyeic.github.io/crosslight/';
 function alertUrl(s){ return location.origin+location.pathname+'?'+new URLSearchParams({g:G.gid,s,h:G.hostSeat||'A',a:G.names.A,b:G.names.B,x:G.x||0}); }
-// Only when the turn really passes to the other player
-function turnAlert(was,N){ if(!isNet()||!G.net.internet||G.oneSeat||G.moves[G.moves.length-1]==='u') return; const o=isTable()?N.cur:opp(G.mySeat), id=(G.alertIds||{})[o]; if(!id||NET.here(o)||!N.over&&(N.cur!==o||was.cur===o)) return;
-  ALERT.push(id,N.over?'Crosslight: the game is over':'Crosslight: your turn',N.over?N.over.win?`${G.names[N.over.win]} won, ${N.over[N.over.win].sum} to ${N.over[opp(N.over.win)].sum}.`:`A draw, ${N.over.A.sum} each.`:`Night ${N.night}. ${({keeper:'Choose your keeper.',lamp:'Put a lamp on the shore.',boat:'Send your boats.',storm:'Pay for the storm.'})[N.ph]||'Use your lamps and boats.'}`,alertUrl(o)); }
-function sendMove(i,s){ const l=[alertLine(),G.role==='join'&&!G.table&&!G.sentJ&&G.hostSeat?P.msgJ(G):null,P.msgM(G,i,P.check(s))].filter(Boolean); if(G.role==='join') G.sentJ=true; sendAll(l); }
+// When the other player gets something to do, and once more when they are the only one who still has: somebody waits for them then
+function turnAlert(was,N){ if(!isNet()||!G.net.internet||G.oneSeat||G.moves[G.moves.length-1]==='u') return; const o=isTable()?N.cur:opp(G.mySeat), id=(G.alertIds||{})[o], w=opp(o); if(!id||NET.here(o)||!N.over&&(!acts(N,o)||acts(was,o)&&!(acts(was,w)&&!acts(N,w)))) return;
+  ALERT.push(id,N.over?'Crosslight: the game is over':'Crosslight: your turn',N.over?N.over.win?`${G.names[N.over.win]} won, ${N.over[N.over.win].sum} to ${N.over[opp(N.over.win)].sum}.`:`A draw, ${N.over.A.sum} each.`:`Night ${N.night}. ${({keeper:'Choose your keeper.',lamp:'Put a lamp on the shore.',boat:'Send your boats.',storm:'Pay for the storm.'})[N.ph]||(acts(was,o)?`${G.names[w]} is done. Use your lamps and boats.`:'Use your lamps and boats.')}`,alertUrl(o)); }
+function sendMoves(from){ const l=[alertLine(),G.role==='join'&&!G.table&&!G.sentJ&&G.hostSeat?P.msgJ(G):null].filter(Boolean), ch=checksOf(G); for(let i=from;i<G.moves.length;i++) l.push(P.msgM(G,i,ch[i])); if(G.role==='join') G.sentJ=true; sendAll(l); }
+// What this player has made ahead, sent whole every time. Sent again until it has come back from the log
+let aheadAtT=0, aheadN=0; function sendAhead(again){ if(!isNet()||!G.net.internet||!G.q) return; if(!again) aheadN=0; aheadAtT=Date.now()+4000*2**Math.min(aheadN++,4); NET.publish(G.gid,[again?null:alertLine(),P.msgQ(G)].filter(Boolean)); }
+setInterval(()=>{ if(ui.home||!isNet()||!G.q||G.qok===G.q.r||!stack||seatIn(G)!==opp(C().first)||NET.status!=='online'||NET.gid!==G.gid||NET.pending||quiet()||Date.now()<aheadAtT||!aheadAt(G,stack,G.moves.length)&&!E.both(C())) return; sendAhead(true); },1000);
+// The other device's copy of what was made ahead. The higher number counts (of two with the same number the same one everywhere)
+function takeAhead(g,q){ const o=g.q, was=o&&o.m, a=x=>x.m.join('.'); if(o&&(q.r<o.r||q.r===o.r&&a(q)<=a(o))){ if(q.r===o.r&&a(q)===a(o)) g.qok=q.r; return null; } g.q=q; g.qok=q.r; return {from:o&&o.k===q.k&&was.length<q.m.length&&was.every((c,i)=>q.m[i]===c)?was.length:o&&o.k===q.k?-1:0}; }
 function chirp(l){ const out=[]; let c=''; for(const x of l){ if(c&&c.length+1+x.length>120){ out.push(c); c=''; } c=c?c+'\n'+x:x; } if(c) out.push(c); out.forEach(x=>SND.send(x)); }
 function sendAll(l){ if(!l.length) return; if(G.net.internet) NET.publish(G.gid,l); if(G.net.sound&&SND.started) chirp(l); }
 function checksOf(g){ let st=P.fresh(g); return g.moves.map(c=>P.check(P.top(st=P.step(st,c)))); }
 function alertLine(g,force){ g=g||G; if(!g||!g.mySeat||g.role==='local') return null; const w=myAlert()||'-'; if(!force&&(g.sentA===w||w==='-'&&!g.sentA)) return null; g.sentA=w; return P.msgA(g,g.mySeat,myAlert()); }
-function fullSync(from=0){ if(!G.hostSeat||!G.known) return []; const ch=checksOf(G), l=invite(G); if(G.role==='join'&&!G.table||G.joined) l.push(P.msgJ(G)); for(let i=from;i<G.moves.length;i++) l.push(P.msgM(G,i,ch[i])); if(G.oneSeat) l.push(P.msgX(G,G.oneSeat)); else if(G.hadX) l.push(P.msgY(G,G.mySeat||G.hostSeat)); if(G.mySeat&&(prefs.alerts||G.sentA)) l.push(alertLine(G,true)); return l; }
+function fullSync(from=0){ if(!G.hostSeat||!G.known) return []; const ch=checksOf(G), l=invite(G); if(G.role==='join'&&!G.table||G.joined) l.push(P.msgJ(G)); for(let i=from;i<G.moves.length;i++) l.push(P.msgM(G,i,ch[i])); if(G.q&&stack&&P.aheadKey(P.top(stack))===G.q.k) l.push(P.msgQ(G)); if(G.oneSeat) l.push(P.msgX(G,G.oneSeat)); else if(G.hadX) l.push(P.msgY(G,G.mySeat||G.hostSeat)); if(G.mySeat&&(prefs.alerts||G.sentA)) l.push(alertLine(G,true)); return l; }
 const asG=(g,f)=>{ const was=G; G=g; try{ return f(); }finally{ G=was; } };
 function onText(text,via,time){
   if(SYNC.line(text)) return; const m=P.parse(text); if(!m) return; let g=games[m.gid]; if(ui.quietUntil>Date.now()) ui.quietUntil=Math.min(ui.quietCap,Math.max(ui.quietUntil,Date.now()+1500));
@@ -4973,6 +5065,7 @@ function onText(text,via,time){
   const cur=g===G&&!ui.home; let ch=false, rw=false; if(looking(g)) noteLook(g,m);
   if(m.type==='N'){ if(learn(g,m)){ ch=true; rw=cur; } if(g.table&&(g.hostSeat!==m.hostSeat||g.names[m.hostSeat]!==m.name)){ g.hostSeat=m.hostSeat; g.names[m.hostSeat]=m.name; if(!g.joined) g.names[opp(m.hostSeat)]='Guest'; ch=true; } }
   else if(m.type==='M'){ if(!g.known){ (g.held=g.held||[]).push([text,via,time]); return; } const r=SYNC.move(g,m,via); if(r&&r.disagree!==undefined) toast('The devices disagree','Tap Resend everything on either one.'); else if(r){ ch=true; rw=r.rewrite; if(cur&&r.crossed){ if(g.mineU) toast('Too late to take that back','The other player had just moved.'); g.mineU=false; } else if(cur&&r.mine&&m.code!=='u') toast('Already played','That move had just been made on another device.'); } }
+  else if(m.type==='Q'){ if(!g.known){ (g.held=g.held||[]).push([text,via,time]); return; } const r=takeAhead(g,m.q); if(!r) return; if(cur) syncAhead(r.from); else { summarize(g); saveGames(); } return; }
   else if(m.type==='J'){ if(g.role==='host'||g.table&&g.hostSeat){ const s=opp(g.hostSeat); if(g.names[s]!==m.name||!g.joined){ const f=!g.joined; g.names[s]=m.name; g.joined=true; ch=true; if(cur&&f&&!quiet()){ snd('join'); toast(`${esc(m.name)} is here`); if(ui.sheet&&ui.sheet.k==='link') ui.sheet=null; } } } }
   else if(m.type==='X'){ if(g.oneSeat!==m.seat){ g.oneSeat=m.seat; g.hadX=true; ch=true; } } else if(m.type==='Y'){ if(g.oneSeat){ g.oneSeat=null; ch=true; } }
   else if(m.type==='A'){ if(m.seat!==g.mySeat){ (g.alertIds=g.alertIds||{})[m.seat]=m.id; ch=true; } } else if(m.type==='R'){ handleR(g,m,via,time); return; }
@@ -4983,9 +5076,19 @@ function offered(m,via,time){ const g=G, t=time||Date.now()/1000, f=g.inv1; if((
 function learn(g,m){ if(g.known) return false; if(m.newer){ if(!g.newer){ g.newer=true; if(g===G) setTimeout(renderLayer,0); } return false; } delete g.newer; g.set=m.set; g.x=m.x; g.known=true; SYNC.reset(g); return true; }
 function applyN(g,m){ learn(g,m); if(g.newer) return; g.hostSeat=m.hostSeat; g.mySeat=opp(m.hostSeat); g.names[m.hostSeat]=m.name; g.names[g.mySeat]=P.cleanName(myName)||'Guest'; if(g.net.internet&&!g.sentJ){ NET.publish(g.gid,[P.msgJ(g),alertLine(g)].filter(Boolean)); g.sentJ=true; } else if(g.net.sound&&SND.started){ chirp([P.msgJ(g)]); g.sentJ=true; } }
 function handleR(g,m,via,time){ if(via==='internet'&&time&&Date.now()/1000-time>120||!g.known||!g.mySeat&&!(g.table&&g.hostSeat)) return; const send=l=>{ if(g.net.internet) NET.publish(g.gid,l); if(via==='sound'&&g===G&&SND.started) chirp(l); }; if(m.n<g.moves.length||!m.n) send(asG(g,()=>fullSync(m.n))); else if(m.n>g.moves.length&&Date.now()-(g.lastR||0)>30000){ g.lastR=Date.now(); send([P.msgR(g)]); } }
-function syncCurrent(rw){ let st=rw?P.fresh(G):stack; const news=[]; for(let i=rw?0:applied;i<G.moves.length;i++){ try{ st=P.step(st,G.moves[i]); }catch(_){ G.moves.length=i; toast('A move didn’t fit','Tap Resend everything on the other device.'); break; } news.push(P.top(st)); } applied=G.moves.length; stack=st;
+// The log has more moves (or others: rw, from the start). While this player is still using lamps and boats, what the other one does goes by at the side
+function syncCurrent(rw){ const was=S, busy=canAct()&&bothNow(S), w=busy?opp(mine(S)):null, n=G.moves.length, l=[], raw=[]; let bad=false; if(rw){ stack=P.fresh(G); applied=0; }
+  for(let i=applied;i<n;i++){ const c=G.moves[i]; let st; try{ st=P.step(stack,c); }catch(_){ bad=true; } if(bad){ G.moves.length=i; toast('A move didn’t fit','Tap Resend everything on the other device.'); break; } stack=st; if(!rw){ const all=G.moves; G.moves=all.slice(0,i+1); try{ raw.push(C()); l.push(shown()); }finally{ G.moves=all; } } }
+  applied=G.moves.length; const placed=placeAhead(); l.push(...placed); tidyAhead(); const news=l.filter((x,i)=>x.fx.length||i===l.length-1);
   if(rw||news.length&&(quiet()||news.length+Q.length>4)) jump();      // after a long catch-up only the last position is shown; the words tell the rest
-  else if(news.length){ hap('medium'); if(ui.over&&!P.top(st).over){ ui.over=false; ui.overSeen=null; if(G.booked){ unbook(); G.booked=false; } } S=P.top(st); news.forEach(x=>Q.push(x)); saveStore(); pump(); } else { saveStore(); if(!playing) render(); } }
+  else if(news.length){ const now=tableNow(); if(busy&&raw.every(x=>x.by===w)&&!placed.some(x=>x.fx.length)&&acts(now,opp(w))) { aside(raw,w); return; }
+    hap('medium'); if(ui.over&&!C().over){ ui.over=false; ui.overSeen=null; if(G.booked){ unbook(); G.booked=false; } } show(news); if(placed.length) turnAlert(was,S); } else { S=tableNow(); if(!playing) V=S; saveStore(); if(!playing) render(); } }
+// The other player's moves made ahead have changed. from: the first new one, -1 when some were taken back
+function syncAhead(from){ if(quiet()){ jump(); return; } const a=aheadAt(G,stack,G.moves.length); if(!a||a.k||!E.both(a.c)){ S=tableNow(); if(!playing){ V=S; saveStore(); render(); } return; }
+  const w=opp(a.c.first), l=[]; if(from>=0) for(let i=from;i<G.q.m.length;i++) l.push(E.ahead(a.c,G.q.m.slice(0,i+1).map(P.decode)).X); if(canAct()||from<0||w===seatIn(G)){ aside(l,w); return; }
+  hap('medium'); show(l.map(X=>({...E.fuse(a.c,X),fx:X.fx}))); }
+// A move made ahead that no longer fits (the other player's boat got to a square first): it and the ones after it are taken back
+function tidyAhead(){ const a=aheadAt(G,stack,G.moves.length); if(!a||a.k||!E.both(a.c)||seatIn(G)!==opp(a.c.first)) return; const {n}=madeAhead(G,a.c); if(n===G.q.m.length) return; setAhead(a.c,G.q.m.slice(0,n)); toast('A boat was in the way',`${nm(a.c.first)} moved a boat to that square first. Your moves from there on were taken back.`); }
 // ---------- joining by code ----------
 const LOOK={}, looking=g=>!!(g&&g.role==='join'&&!g.mySeat&&!g.table), sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function startLook(g){ const K=LOOK[g.gid]={}; renderLayer(); const h=await NET.history(g.gid); if(LOOK[g.gid]!==K||!looking(g)) return; if(h) h.forEach(r=>r.lines.forEach(t=>onText(t,'internet',r.time))); else await sleep(3000); if(LOOK[g.gid]===K){ K.read=true; decide(g); } }
@@ -5018,7 +5121,7 @@ const browse=()=>{ ui.nearBox=true; NEAR.browse(()=>{ const e=$('#nearlist'); if
 const DO={close:closeSheet,toastok:()=>{ ui.toastQ.shift(); nextToast(); },confirmok:()=>{ const f=ui.pending; ui.pending=null; closeSheet(); if(f) f(); },
   go,undo,...PICK,skip,noop:()=>snd('no'),unsel:unselect,use:d=>{ if(!live()) return; if(d.q!=null) selectTake(+d.q); else selectUse(+d.p); },power:()=>{ if(live()) selectPower(); },
   endturn:()=>{ if(!live()) return; snd('tap'); if(!E.open(V.P[V.cur])){ ui.sel={k:'end',w:V.cur}; go(); return; } pick({k:'end',w:V.cur}); },
-  tips:()=>{ if(G.lesson) return; ui.tips=!ui.tips; ui.tip=null; ui.info=null; ui.isle=null; ui.more=false; snd('tap'); render(); aimView(); showGhost(); if(ui.tips&&live()&&!(ui.hint&&ui.hint.s===S)) thinkHint(true); },
+  tips:()=>{ if(G.lesson) return; ui.tips=!ui.tips; ui.tip=null; ui.info=null; ui.isle=null; ui.more=false; snd('tap'); render(); aimView(); showGhost(); if(ui.tips&&live()&&!hintNow()) thinkHint(true); },
   // An idea only points: its place glows, and the player taps it there
   tip:d=>{ const n=+d.n; ui.tip=ui.tip===n?null:n; snd('tap'); render(); },
   uninfo:()=>{ ui.info=null; ui.tips=ui.more=false; ui.tip=null; snd('close'); render(); showGhost(); },unisle:()=>{ ui.isle=null; ui.more=false; snd('close'); render(); aimView(); },more:()=>{ const open=$('#info').classList.contains('open'); ui.more=!open; if(open){ ui.info=null; ui.tips=false; } snd(open?'close':'open'); render(); },
@@ -5064,9 +5167,9 @@ document.addEventListener('change',ev=>{ if(ev.target.id!=='myname') return; if(
  addEventListener('pagehide',tellName);
 addEventListener('appaudio',()=>{ sxSet(); if(ui.sheet&&ui.sheet.k==='settings') renderLayer(); });
 __openSaved=id=>{ if(!games[id]) return false; ui.sheet=null; ui.over=false; if(!ui.home) goHome(); return openGame(id); };
-window.__CL={get G(){ return G; },get S(){ return S; },get V(){ return V; },get playing(){ return playing; },get games(){ return games; },get stack(){ return stack; },get WD(){ return WD; },onText,NET,SND,NEAR,SYNC,P,E,AI,DO,act,canAct,tableMay,live,prefs,ui,lstep,mine,jump,setView,skip,tapSpot,pick,selAct,planned,render};
+window.__CL={get G(){ return G; },get S(){ return S; },get C(){ return stack?C():null; },get V(){ return V; },get playing(){ return playing; },get games(){ return games; },get stack(){ return stack; },get WD(){ return WD; },onText,NET,SND,NEAR,SYNC,P,E,AI,DO,act,canAct,tableMay,live,acts,bothNow,plain,prefs,ui,lstep,mine,jump,setView,skip,tapSpot,pick,selAct,planned,render};
 try{ SX.init(); sxSet(); }catch(_){} setView(prefs.view);
-REPORT.setup({game:'crosslight',name:()=>myName,state:()=>({prefs,view:viewKind,screen:ui.home?'home':ui.sheet?ui.sheet.k:ui.over?'points':ui.isle?'island '+ui.isle.w:'game',choosing:ui.sel,looking:ui.info,playing,game:G?{...G,sentA:G.sentA?'set':G.sentA,held:G.held?G.held.length:undefined,hash:S?P.stateHash(S):null}:null})});      // never an alert id, this device's or another's
+REPORT.setup({game:'crosslight',name:()=>myName,state:()=>({prefs,view:viewKind,screen:ui.home?'home':ui.sheet?ui.sheet.k:ui.over?'points':ui.isle?'island '+ui.isle.w:'game',choosing:ui.sel,looking:ui.info,playing,game:G?{...G,sentA:G.sentA?'set':G.sentA,held:G.held?G.held.length:undefined,hash:stack?P.stateHash(C()):null}:null})});      // never an alert id, this device's or another's
 { const e=document.createElement('div'); e.style.cssText='position:fixed;inset:0;pointer-events:none;visibility:hidden'; document.body.appendChild(e); if(window.ResizeObserver) new ResizeObserver(()=>{ const k=e.clientWidth+'x'+e.clientHeight; if(k!==sizeK){ const first=!sizeK; sizeK=k; if(!first) relayout(); } }).observe(e); }
 document.addEventListener('toggle',()=>fillThumbs(),true);      // the guide's folded lists draw their pictures when they're opened
 addEventListener('resize',relayout); addEventListener('sbox',relayout); addEventListener('orientationchange',()=>setTimeout(relayout,250)); document.addEventListener('visibilitychange',()=>{ WD.pause(document.hidden); SX.pause(document.hidden); });
