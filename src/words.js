@@ -18,7 +18,7 @@ function parts(pw,x,own){ const o=[]; if(!pw) return o; const add=(k,t)=>o.push(
   if(pw.dive) add('always',`you give nothing at the ${PLACES.pearl.name}.`);
   if(pw.store) add('always',`your store holds ${pw.store} more goods.`);
   if(pw.dock) add('always',`your dock holds ${pl(pw.dock,'more building','more buildings')}.`);
-  if(pw.shelter) add('always',pw.shelter>4?'you never pay for a storm.':`a storm asks you for ${pl(pw.shelter,'good')} or ${pl(pw.shelter,'point')} less.`);
+  if(pw.shelter) add('always',pw.shelter>4?'you never pay for a storm.':`a storm asks you for ${pl(pw.shelter,'good')} less and ${pl(pw.shelter,'point')} less. If that leaves 0 of one, you pay nothing.`);
   if(pw.fog) add('always','your lamps may stand in the fog.');
   if(pw.face) add('always','your lamps may face the other player’s lamps.');
   if(pw.ferry) add('always','once a night you may move one of your boats to a square next to it.');

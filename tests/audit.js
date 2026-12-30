@@ -22,6 +22,7 @@ function compare(S, G, move){
     same('lamps: '+w, p.lamps.map(l=>[l.p,l.m===undefined?null:l.m,l.d||null,!!l.u]), q.lamps.map(l=>[l.place,l.mirrorSquare===undefined?null:l.mirrorSquare,l.mirrorTurn||null,l.used]), S, move);
     if(S.ph==='take'||S.ph==='boat') same('boats: '+w, p.boats.map(b=>[b.q,!!b.u]).sort(), q.boats.map(b=>[b.square,!!b.used]).sort(), S, move);
     same('goal points: '+w, p.goal, q.goalPoints, S, move);
+    same('boat moves used: '+w, p.ferried, q.ferryPowerUsed, S, move);
     same('store limit: '+w, E.storeOf(p), SECOND.storeLimit(q), S, move); same('dock limit: '+w, E.dockOf(p), SECOND.dockLimit(q), S, move);
     if(p.lamps.length) same('crossings: '+w, E.crossings(p.lamps), SECOND.crossingsOf(q.lamps), S, move);
   }
@@ -37,12 +38,12 @@ function compare(S, G, move){
 }
 // A move written so that the order of letters doesn't matter
 const pairs = s => { const l = []; for(let i=0;i<s.length;i+=2) l.push(s.slice(i,i+2)); return l.sort().join(''); };
-function key(a, S){ const o = {...a}; if(o.t==='take'&&!o.s) delete o.s; if(typeof o.s==='string') o.s = o.t==='place'&&S.lay[o.p]==='trade' ? pairs(o.s) : o.s.split('').sort().join(''); if(o.t==='new'&&o.r==='x') delete o.i; return Object.keys(o).sort().map(k=>k+o[k]).join(' '); }
+function key(a, S){ const o = {...a}; if((o.t==='take'||o.t==='place')&&!o.s) delete o.s; if(o.t==='take'&&o.r!=='x'&&S.water[o.q]&&S.water[o.q].g!==undefined) delete o.r; if(typeof o.s==='string') o.s = o.t==='place'&&S.lay[o.p]==='trade' ? pairs(o.s) : o.s.split('').sort().join(''); if(o.t==='new'&&o.r==='x') delete o.i; return Object.keys(o).sort().map(k=>k+o[k]).join(' '); }
 function compareMoves(S, G){
   const mine = SECOND.moves(G), theirs = E.legal(S), mk = new Map(mine.map(a=>[key(a,S),a])), tk = new Map(theirs.map(a=>[key(a,S),a])), name = a => a.t+' '+(a.t==='place'?S.lay[a.p]+' ':'')+(typeof a.r==='string'?a.r:'');
   if(tk.size!==theirs.length) diff('legal() lists a move twice', theirs.map(a=>key(a,S)).filter((k,i,l)=>l.indexOf(k)!==i).slice(0,3), null, S, null);
   for(const [k,a] of tk){ checks++; if(!mk.has(k)) diff('engine allows, second does not: '+name(a), a, null, S, null); }
-  for(const [k,a] of mk){ whyAsked++; const w = E.why(S,a); if(w!=='') diff('second allows, engine refuses: '+name(a), w, a, S, null); if(!tk.has(k)) saw('allowed by both, but not in legal()', name(a)); }
+  for(const [k,a] of mk){ whyAsked++; const w = E.why(S,a); if(w!=='') diff('second allows, engine refuses: '+name(a), w, a, S, null); if(!tk.has(k)) diff('second allows and why() too, but legal() leaves it out: '+name(a), null, a, S, null); }
   return theirs;
 }
 // Slightly wrong moves: what the second telling does not allow, why() must refuse with words, and it must never crash.
@@ -56,7 +57,7 @@ function wrongMove(S, l){
 // Only the fields that mean something for this very move: more than that is harmless and ignored on both sides
 function fieldsOf(S, a){
   if(a.t==='lamp') return a.m===undefined||a.m===null ? ['p'] : ['p','m','d'];
-  if(a.t==='take'){ const x = S.water[a.q]; return x&&x.h!==undefined ? ['q','r'] : x&&x.g!==undefined&&!E.DRIFT[x.g].includes('?') ? ['q'] : ['q','s']; }
+  if(a.t==='take'){ const x = S.water[a.q]; return x&&x.h!==undefined ? ['q','r'] : ['q','s','r']; }
   if(a.t==='place'){ const n = S.lay[a.p]; return ['bell','pearl','trade','sell'].includes(n)?['p','s']:n==='ferry'?['p','a','b']:n==='build'?(a.r==='x'?['p','i','r','s']:['p','i','r']):['p']; }
   return {boat:['q'], ferry:['a','b'], 'new':['i','r'], pick:['s'], end:[], drop:['s'], storm:['s'], keeper:['i']}[a.t]||[];
 }
@@ -66,7 +67,7 @@ function compareWrong(S, G, l){
   const mk = new Set(SECOND.moves(G).map(a=>key(a,S)));
   for(let i=0;i<3;i++){ const a = wrongMove(S,l); let w; wrongAsked++;
     try{ w = E.why(S,a); }catch(e){ saw('why() CRASHES', a.t+' '+Object.keys(a).filter(k=>a[k]===null||a[k]===5||a[k]===2.5||a[k]==='3').map(k=>k+'='+a[k]).join()+' '+String(e).slice(0,60)); continue; }
-    if(w===''||w===null||w===undefined){ const b = {}; for(const f of ['t',...fieldsOf(S,a)]) if(a[f]!==undefined) b[f] = a[f]; if(mk.has(key(b,S))) saw('odd but really allowed', a.t); else if(a.t==='take'&&a.r==='x'&&S.water[a.q].g!==undefined) saw('NOT IN DESIGN.md, but accepted by why()','a boat leaves its goods card'); else if(malformed(S,b)) saw('MALFORMED but accepted by why()', JSON.stringify(b).replace(/"(p|q)":\d+/,'"$1":N')); else diff('engine accepts, second does not: '+a.t+' '+(a.t==='place'?S.lay[a.p]+' ':''), a, null, S, a); }
+    if(w===''||w===null||w===undefined){ const b = {}; for(const f of ['t',...fieldsOf(S,a)]) if(a[f]!==undefined) b[f] = a[f]; if(mk.has(key(b,S))) saw('odd but really allowed', a.t); else if(malformed(S,b)) saw('MALFORMED but accepted by why()', JSON.stringify(b).replace(/"(p|q)":\d+/,'"$1":N')); else diff('engine accepts, second does not: '+a.t+' '+(a.t==='place'?S.lay[a.p]+' ':''), a, null, S, a); }
     else { let threw = false; const was = JSON.stringify(S); let T; try{ T = E.apply(S,a); }catch(e){ threw = true; } if(JSON.stringify(S)!==was) diff('a refused move changed the state: '+a.t, a, null, S, a); saw('refused', w.replace(/\d+/g,'N')); if(!threw&&T&&T.v!==S.v) diff('apply() plays a move why() refuses: '+a.t, a, w, S, a); }
   }
 }
@@ -92,6 +93,8 @@ function note(S, T, a){
   if(a.m!==undefined){ const i = [0,1,2].find(i=>E.beam({p:a.p})[i]===a.m); saw('mirrors', ['first','middle','last'][i]+' square, '+(a.p>11?'corner':'place')); }
   if(a.t==='lamp'){ const o = S.P[E.opp(S.cur)]; if(a.p===S.fog) saw('fog and facing','lamp in the fog'); if(o.lamps.some(l=>l.p===E.FACING[a.p])) saw('fog and facing','lamp facing the other'); if(S.P[S.cur].lamps.some(l=>l.p===E.FACING[a.p])) saw('fog and facing','own lamps face each other'); if(T.ph==='lamp'&&T.cur===S.cur&&T.P[S.cur].lamps.length>1&&T.P[E.opp(S.cur)].lamps.length<3) saw('fog and facing','no place left, the other goes on'); }
   if(a.t==='ferry') saw('ferry','by a power'); if(a.t==='place'&&a.b!==undefined) saw('ferry','by the place'); if(a.t==='boat') saw('boats','chosen, mirrors/corners '+(S.x&12)); if(a.t==='drop') saw('boats','goods put back'); if(S.ph==='take'&&a.t==='end'){ const p = S.P[S.cur]; if(p.boats.some(b=>!b.u)) saw('boats','left unused'); }
+  if(a.t==='ferry'&&T.P[S.cur].ferried>1) saw('ferry','a second or third move by powers');
+  if(a.t==='storm'&&a.s.includes('p')&&a.s!=='p'){ const q = E.stormAsk(S,S.cur); if(q.same||q.mix) saw('storms', q.same?'pearl in one kind':'pearl in all different'); }
   if(T.ph==='take'&&S.ph!=='take') for(const w of ['A','B']) saw('boats','player with '+T.P[w].boats.length);
 }
 // One game side by side from any state on, for so many moves

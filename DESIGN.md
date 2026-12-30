@@ -31,16 +31,16 @@ Powers of the same sort add up: two powers that move a boat once a night move tw
 2. **Lamps.** The first player puts a lamp on a place, then the other, until both have put 3. A lamp can't go: in the fog; where a lamp stands; on the place
    straight across from the other player's lamp (your own is fine). Each lamp shines straight across the water: 3 squares.
 3. **Boats.** Each player has 2 boats. They go to the squares where two of that player's own beams cross. Two lamps that face each other shine along the same line: that is not a crossing. If there are more crossings than boats (only with
-   expansions), the first player chooses squares for both boats, then the other. One boat to a square: where both players' beams cross on the same square, the first player's boat gets it.
+   expansions), the first player chooses squares for both boats, then the other. One boat to a square: where both players' beams cross on the same square, the first player's boat gets it, if they send one there.
 4. **Take.** The first player uses their 3 lamps and 2 boats, in any order, and then ends their turn. Then the other does. Anything may be left unused. (A turn never ends by itself, so the last
    thing done can still be taken back. A player who has nothing to use is passed over.)
    - A lamp does what its place says (below).
    - A boat takes what is in its square. **Goods** go to your store. A **building** you can build now (pay its cost), put on your dock (it holds 1), or leave. A square
-     a boat was sent to is always emptied, whatever you did with it. After a boat has been moved away from a square, that square keeps what it has.
+     a boat was sent to is always emptied, whatever you did with it. After a boat has been moved away from a square, that square keeps what it has. The square of a boat that wasn't used is emptied at the end of the night; until then no other boat can go there.
    - A store holds 10 goods, pearls included. If you have more at the end of your turn, put some back until you have 10.
 5. **New things.** Each emptied square gets something new: a building where goods were, goods where a building was.
 6. **Storm**, at the end of nights 3, 6, 9 and 12. The four storms are known from the start. Each asks for goods or points; the first player pays first. A pearl counts as any one good. Also when it asks for one kind or for different ones. If you
-   have fewer points than asked, you lose what you have. A shelter pays for a whole storm.
+   have fewer points than asked, you lose what you have. A shelter pays for a whole storm. A power that makes storms cheaper takes its number off both the goods and the points; if either becomes 0, nothing is paid.
 
 **The 12 places**
 | Place | What it does |

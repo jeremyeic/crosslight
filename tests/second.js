@@ -1,7 +1,7 @@
 // ===== SECOND: the rules of Crosslight told a second time, from DESIGN.md, by someone who had not read src/engine.js. =====
 // Slow, plain and long on purpose: small steps, words instead of letters, no tricks. It takes from the engine only what chance decided (the shuffled piles, the first
 // night's water, the order of the places, the storms, the moon, the goals, the dealt keepers, who starts) and the printed tables (costs, powers).
-// READ holds the places where DESIGN.md can be read in two ways; each one is set to what the engine does and is explained in notes/audit.md.
+// READ holds what was unclear when this was first written. All of it is decided now (DESIGN.md of ec9690b, notes/audit.md); the switches stay as a record.
 const SECOND = (() => {
 const READ = {
   bellShiftsTurns: true,    // after a bell night, does the taking turns go on from the one who rang (true) or by the old order (false)?
@@ -12,10 +12,9 @@ const READ = {
   mirrorMaySendOut: false,   // may a mirror stand where it turns the beam straight out of the bay?
   leftBoatEmptiesLate: true, // a boat nobody used: its square is emptied only at dawn (true) or as soon as that player's turn ends (false)?
   driftIsCaught: true,       // does the card from the Driftwood Bank count for "when a boat brings that good"?
-  pearlIsAnyGood: false,     // storms "all of one kind" and "all different": may pearls stand in for what is missing? (DESIGN.md: "a pearl counts as any one good")
+  pearlIsAnyGood: true,      // storms "all of one kind" and "all different": may pearls stand in for what is missing? Decided: yes
   shortBakery: true,         // short game has no third street: does "when you build in the street of 5" then mean the longest street?
-  ferryPowersAddUp: false,   // two buildings that let a boat move once a night: twice a night?
-  adaChooses: false,         // Ada's extra good: the player's choice, or the one they have least of (after paying the diver)?
+  ferryPowersAddUp: true,    // two buildings that let a boat move once a night: twice a night?
 };
 const LETTER = {wood:'w', glass:'g', coral:'c', pearl:'p', point:'s'};
 const WORD = {w:'wood', g:'glass', c:'coral', p:'pearl', s:'point'};
@@ -139,6 +138,7 @@ function priceOf(player, id){
   for(const x of powersOf(player)) if(x.power.cheap && x.power.cheap[0]===kindOf(id)){ const good = WORD[x.power.cheap[1]]; if(price[good]>0) price[good]--; }
   return price;
 }
+function divesFree(player){ return hasPower(player,'dive'); }   // Ada: nothing to give at the Pearl Diver
 function canPay(player, price){ for(const good of Object.keys(price)) if(player[good]<price[good]) return false; return true; }
 function hasPlot(game, player, street){ return street>=0 && street<game.plots.length && player.streets[street].length<game.plots[street]; }
 function streetsFor(game, player, id){ const list = []; if(!canPay(player, priceOf(player,id))) return list; for(let r=0;r<game.plots.length;r++) if(hasPlot(game,player,r)) list.push(r); return list; }
@@ -331,7 +331,7 @@ function choices(howMany_, letters){   // all ways to choose n goods when order 
 function has(player, letters){ const left = {w:player.wood,g:player.glass,c:player.coral,p:player.pearl}; for(const l of letters){ if(!left[l]) return false; left[l]--; } return true; }
 function swaps(player){   // up to three swaps, each: one wood, glass or coral for another of them
   const single = []; for(const a of 'wgc') for(const b of 'wgc') if(a!==b) single.push(a+b);
-  const out = []; const grow = (list, from) => { if(list.length) out.push(list.join('')); if(list.length===3) return; for(let i=from;i<single.length;i++){ const next = list.concat(single[i]); if(has(player,next.map(x=>x[0]).join(''))) grow(next,i); } };
+  const out = []; const grow = (list, from) => { if(list.length) out.push(list.join('')); if(list.length===3) return; for(let i=from;i<single.length;i++){ const next = list.concat(single[i]), given = next.map(x=>x[0]), got = next.map(x=>x[1]); if(given.some(x=>got.includes(x))) continue; if(has(player,next.map(x=>x[0]).join(''))) grow(next,i); } };
   grow([],0); return out;
 }
 function unknownsOn(card){ return E.DRIFT[card].split('').filter(x=>x==='?').length; }
@@ -371,7 +371,7 @@ function moves(game){
     if(name==='wood'||name==='glass'||name==='coral'||name==='drift'||name==='look') list.push(at);
     if(name==='shelter' && !player.shelter) list.push(at);
     if(name==='bell') for(const s of ['w','g','c']) list.push({...at,s});
-    if(name==='pearl') for(const s of ['w','g','c']) if(has(player,s)) list.push({...at,s});
+    if(name==='pearl'){ if(divesFree(player)) list.push(at); else for(const s of ['w','g','c']) if(has(player,s)) list.push({...at,s}); }
     if(name==='trade') for(const s of swaps(player)) list.push({...at,s});
     if(name==='sell') for(let n=1;n<=4;n++) for(const s of choices(n,['w','g','c','p'])){ if(!has(player,s)) continue; let worth = 0; for(const l of s) worth += l==='p'?2:1; if(worth===2||worth===4) list.push({...at,s}); }
     if(name==='ferry') for(const boat of player.boats) if(!boat.used) for(const to of ferryTargets(game,who,boat.square)) list.push({...at,a:boat.square,b:to});
@@ -387,9 +387,7 @@ function moves(game){
 }
 
 // ---------- making a move. `after` is the engine's state after the same move, asked only for what chance decided. ----------
-function bonusFor(player, placeName){ for(const x of powersOf(player)) if(x.power.more && x.power.more[0]===placeName && x.power.more[1]!=='?') give(player, x.power.more[1]); }
-function choiceBonus(player, placeName){ let n = 0; for(const x of powersOf(player)) if(x.power.more && x.power.more[0]===placeName && x.power.more[1]==='?') n++; return n; }
-function scarcest(player){ let least = 'wood'; for(const good of THREE_GOODS) if(player[good]<player[least]) least = good; return least; }
+function bonusFor(player, placeName){ for(const x of powersOf(player)) if(x.power.more && x.power.more[0]===placeName) give(player, x.power.more[1]); }
 function boatBrought(player, letters){ for(const x of powersOf(player)) if(x.power.catch && letters.includes(x.power.catch[0])) give(player, x.power.catch[1]); }
 function moonShines(game, square){ if(!game.moonNights) return null; const m = game.moonNights[game.night-1]; return m.square===square ? m.gift : null; }
 function moveBoat(player, from, to){ const boat = player.boats.find(b=>b.square===from && !b.used); boat.square = to; }
@@ -420,7 +418,7 @@ function play(game, move, after){
     if(name==='wood'||name==='glass'||name==='coral') player[name]++;
     if(name==='shelter') player.shelter = true;
     if(name==='bell'){ give(player,move.s); game.rang = who; }
-    if(name==='pearl'){ take(player,move.s); player.pearl++; }
+    if(name==='pearl'){ if(!divesFree(player)) take(player,move.s); player.pearl++; }
     if(name==='trade'){ let away = '', back = ''; for(let i=0;i<move.s.length;i+=2){ away += move.s[i]; back += move.s[i+1]; } take(player,away); give(player,back); }
     if(name==='sell'){ let worth = 0; for(const l of move.s) worth += l==='p'?2:1; take(player,move.s); player.point += worth===4?3:1; }
     if(name==='ferry') moveBoat(player,move.a,move.b);
@@ -431,8 +429,6 @@ function play(game, move, after){
       if(unknownsOn(card)) game.question = {kind:'choose goods', number:unknownsOn(card), printed}; else { give(player, printed); if(READ.driftIsCaught) boatBrought(player, printed); }
     }
     if(name==='look'){ const cards = []; for(let i=0;i<2;i++){ lookedUp = i; const c = topCard(game,'house'); if(c!==undefined) cards.push(c); } if(cards.length) game.question = {kind:'two cards', cards}; }
-    if(!READ.adaChooses) for(let i=0;i<choiceBonus(player,name);i++) player[scarcest(player)]++;
-    else if(choiceBonus(player,name)) game.question = {kind:'choose goods', number:choiceBonus(player,name), printed:''};
   } else if(move.t==='pick'){
     const all = game.question.printed+move.s; give(player,all); if(READ.driftIsCaught && game.question.printed!==null) boatBrought(player,all); game.question = null;
   } else if(move.t==='new'){
