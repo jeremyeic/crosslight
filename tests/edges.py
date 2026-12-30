@@ -99,7 +99,7 @@ def t_look(b):         # looking never changes the game, and the choice stays wh
     check('the storms can be seen', a.wait("X.ui.sheet&&X.ui.sheet.k==='nights'") and 'storm' in a.p.inner_text('#lsheet').lower()); a.p.keyboard.press('Escape'); check('nothing of this was a move', a.ev('X.G.moves.length') == n)
 def t_message(b):      # a short message never lies on the shore or the water, whatever the screen
     a = Dev(b, 'Ann'); a.tap('[data-act=local]'); a.wait('X.live()'); bad = []
-    for w, h in [(390, 844), (375, 667), (844, 390), (874, 330), (667, 375), (951, 669), (834, 1194), (1440, 900)]:
+    for w, h in [(390, 844), (375, 667), (844, 390), (874, 330), (667, 375), (951, 669), (669, 950), (834, 1194), (1440, 900)]:
         a.p.set_viewport_size({'width': w, 'height': h}); time.sleep(.9)
         r = a.p.evaluate("""async()=>{const X=__CL; X.ui.toastQ=[{t:'This place already has a lamp',p:'',ms:9e5}]; X.render(); await new Promise(r=>setTimeout(r,450)); if(!document.querySelector('.toast')) return ['no message']; const hid=[]; for(const [k,n] of [['place',16],['water',9]]) for(let i=0;i<n;i++){const q=X.WD.at(k==='place'?{k,p:i}:{k,q:i}); if(!q) continue; const e=document.elementFromPoint(q.x,q.y); if(e&&e.closest('.toast')) hid.push(k+i)} document.querySelector('.toast').click(); return hid.concat(X.ui.toastQ.length?['a tap doesn’t close it']:[]);}""")
         if r: bad.append((w, h, r))

@@ -10,7 +10,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=os.environ.get('CL_SITE') or ROOT)); threading.Thread(target=site.serve_forever, daemon=True).start(); URL = f'http://127.0.0.1:{site.server_address[1]}/index.html'
 sys.path.insert(0, os.path.join(ROOT, '..', 'games-ios', 'tests', 'desktop'))
 from screens import webkit
-SIZES = {'phone': (390, 844), 'small': (375, 667), 'land': (844, 390), 'duo': (951, 669), 'ipad': (834, 1194), 'desk': (1440, 900)}
+SIZES = {'phone': (390, 844), 'small': (375, 667), 'land': (844, 390), 'duo': (951, 669), 'duoup': (669, 950), 'ipad': (834, 1194), 'desk': (1440, 900)}
 FAILS = []
 def check(n, ok, d=''): print(('ok   ' if ok else 'FAIL ') + n + ('' if ok else f'  {d}'), flush=True); ok or FAILS.append(n); return ok
 class Hand:
