@@ -52,7 +52,8 @@ with `tools/freeze.sh <folder>`, so work can go on meanwhile.
 - `tests/run.sh cross_test.js`, `proto_test.js`, `fuzz.js`, `lessons_test.js`, `words_test.js`, `ai_test.js`: crossings, move codes,
   random games, the lessons, every text at every moment, the computer. The head of each file says which `src/` files it needs
 - `tests/e2e.py` (needs Playwright): two devices, the table, seats, no internet, crossed take-backs, alerts, expansions, lessons,
-  problem reports; `tests/edges.py`: the awkward moments
+  problem reports; `tests/edges.py`: the awkward moments; `tests/ending.py`: many
+  endings on the iPhone Duo, clear of its clock
 - `tests/taps.py`: whole games with real touches only, on six screen sizes and in Safari's engine; `tests/keys.py`: the keyboard
 - `tests/screens.py`: every screen size with the foldable iPhone's clock corner; `tests/appside.py`: the app's hooks and offline
 - `tests/monkey.py`: random touches, buttons and keys through whole games; `tests/quick.py`: taps while a move is still being acted out; `tests/grow.py`: the page turning and changing size
