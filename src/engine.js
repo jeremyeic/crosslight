@@ -201,7 +201,7 @@ const boatSpots = (S,w) => crossings(S.P[w].lamps).filter(q=>!S.P.A.boats.some(b
 function launch(S){
   for(const w of [S.first,opp(S.first)]){ const p=S.P[w]; if(p.sent) continue; const l=boatSpots(S,w), n=RULE.boats-p.boats.length;
     if(l.length>n&&n>0){ S.ph='boat'; S.cur=w; return; } for(const q of l.slice(0,n)){ p.boats.push({q}); S.fx.push({k:'boat',w,q}); } p.sent=1; }
-  delete S.P.A.sent; delete S.P.B.sent; S.ph='take'; S.cur=S.first; S.fx.push({k:'turn',w:S.cur,ph:'take'}); settle(S);
+  delete S.P.A.sent; delete S.P.B.sent; S.ph='take'; S.cur=S.first; S.apart=apartWhy(S); S.key=[S.night,...['A','B'].map(w=>JSON.stringify([S.P[w].lamps,S.P[w].boats]))].join(); S.fx.push({k:'turn',w:S.cur,ph:'take'}); settle(S);
 }
 
 // ---------- using lamps and boats ----------
@@ -219,7 +219,7 @@ function placeWhy(S,w,a){                                 // a lamp's place; a.p
     case 'pearl': return has(p,'dive').length?a.s?'You give nothing here':'':!isPick(a.s,1)?'Choose the good you give':p[a.s]?'':`You have no ${GOODS[a.s]}`;
     case 'bell': return isPick(a.s,1)?'':'Choose wood, glass or coral';
     case 'build': { const id=p.dock[a.i||0]; if(!id) return 'Your dock is empty'; if(a.r==='x') return isPick(a.s,1)?'':'Choose wood, glass or coral'; if(!okRow(S,p,a.r)) return free(S,p).length?'Choose a street with a free space':'Your island is full'; return covers(p,costOf(p,id))?'':'You can’t pay for it'; }
-    case 'ferry': return ferryWhy(S,w,a);
+    case 'ferry': return heldBoats(S)||ferryWhy(S,w,a);
     case 'shelter': return p.bag?'You already have a shelter':'';
     default: return ''; }
 }
@@ -243,7 +243,7 @@ function why(S,a){
   if(S.ask){ if(S.ask.k==='any') return a.t!=='pick'?'Choose your goods first':isPick(a.s,asks(DRIFT[S.ask.g]))?'':'Choose your goods';
     if(a.t!=='new') return 'Decide about the new buildings first'; if(a.r==='x') return ''; const id=S.ask.h[a.i]; return id?houseWhy(S,p,id,a.r):'Choose one of the buildings'; }
   if(a.t==='end') return ''; if(a.t==='place') return placeWhy(S,w,a);
-  if(a.t==='ferry') return !has(p,'ferry').length?'You have no boat power':ferryLeft(p)<1?'You have moved a boat tonight':ferryWhy(S,w,a);
+  if(a.t==='ferry') return !has(p,'ferry').length?'You have no boat power':ferryLeft(p)<1?'You have moved a boat tonight':heldBoats(S)||ferryWhy(S,w,a);
   if(a.t==='take'){ if(!p.boats.some(b=>b.q===a.q&&!b.u)) return 'You have no boat there'; const x=S.water[a.q]; if(x.g!=null) return a.r==null&&isPick(a.s||'',asks(DRIFT[x.g]))?'':'Choose your goods'; return houseWhy(S,p,x.h,a.r); }
   return 'That isn’t a move';
 }
@@ -264,6 +264,7 @@ function apply(S0,a,quiet){
     case 'drop': lose(S,w,a.s,'drop'); log(S,w,`puts back ${words(a.s)}.`); pass(S); break;
     case 'storm': payStorm(S,w,a); nextStorm(S,w); break;
   }
+  if(S.early){ for(const g of S.goals) if(!g.by.includes(w)){ const [x,y]=GOALS[g.k].now(S.P[w],S); if(x>=y){ const n=RULE.goal[1], more=g.by.length?0:RULE.goal[0]-n; g.by.push(w); S.P[w].goal+=n; S.fx.push({k:'goal',w,g:g.k,n,more}); log(S,w,`reaches the goal “${GOALS[g.k].name}”: ${pl(n,'point')}${more?`, or ${n+more} if the other player doesn’t reach it tonight`:''}.`); } } return S; }
   if(!S.over) for(const g of S.goals) for(const v of [w,opp(w)]) if(!g.by.includes(v)){ const [x,y]=GOALS[g.k].now(S.P[v],S); if(x>=y){ const n=RULE.goal[g.by.length]; g.by.push(v); S.P[v].goal+=n; S.fx.push({k:'goal',w:v,g:g.k,n}); log(S,v,`reaches the goal “${GOALS[g.k].name}”: ${pl(n,'point')}.`); } }
   return S;
 }
@@ -287,7 +288,26 @@ function ferry(S,w,a){ S.P[w].boats.find(b=>b.q===a.a).q=a.b; S.fx.push({k:'ferr
 // A turn ends when the player says so (so the last thing done can still be taken back before new cards are turned over); a store that is too full comes first.
 // Somebody who has nothing to use when their turn comes is passed over.
 function settle(S){ if(S.over||S.ask||S.ph!=='take') return; const p=S.P[S.cur]; if(open_(p)) return; if(stock(p)>storeOf(p)){ S.ph='drop'; S.fx.push({k:'full',w:S.cur}); return; } pass(S); }
-function pass(S){ S.ph='take'; const w=S.cur; if(w===S.first){ S.cur=opp(w); S.fx.push({k:'turn',w:S.cur,ph:'take'}); settle(S); } else dawn(S); }
+function pass(S){ S.ph='take'; const w=S.cur; if(S.early){ S.done=1; S.cur=S.first; S.fx.push({k:'done',w}); return; } if(w===S.first){ S.cur=opp(w); S.fx.push({k:'turn',w:S.cur,ph:'take'}); settle(S); } else dawn(S); }
+
+// ---------- both at once ----------
+// Both players use their lamps and boats at the same time. The order of the moves still counts as: first the whole turn of the player who goes first tonight, then the other's.
+// So the second player's moves are worked out ahead, on a state of their own (early), and take their place in the order when the first player has finished.
+// That gives the same result, because by then every place and square belongs to one of the two. Where it might not, the night is played in turns (apart):
+//   boats   both can move a boat, so both might want the same square
+//   pile    the second player turns over cards from a pile that has too few: the used cards are shuffled first, and the first player may still add to them
+const mover = (S,w) => { const p=S.P[w]; return p.boats.length>0&&(has(p,'ferry').length>0||p.lamps.some(l=>l.p<12&&S.lay[l.p]==='ferry')); };
+function apartWhy(S){ const w=opp(S.first), at=k=>S.P[w].lamps.some(l=>l.p<12&&S.lay[l.p]===k); return mover(S,'A')&&mover(S,'B')?'boats':at('drift')&&!S.deckG.length||at('look')&&S.deckH.length<RULE.look?'pile':''; }
+const heldBoats = S => S.early===1&&mover(S,opp(S.cur))?'The other player can move a boat too. Wait until they have finished':'';
+// May the second player start already? And their state, with everything the first player has done so far
+const both = S => !S.over&&!S.early&&(S.ph==='take'||S.ph==='drop')&&S.cur===S.first&&S.apart==='';
+function early(S0){ const S=copy(S0); S.early=1; S.done=0; S.cur=opp(S.first); S.ph='take'; S.ask=null; settle(S); S.fx=[]; return S; }
+// The same with the moves made ahead so far. n: how many of them still fit (all of them, unless something odd arrived). A boat moved before the other player won a boat power stays moved (early 2: these are choices already made)
+function ahead(S,list){ let X=early(S), n=0; X.early=2; for(const a of list){ if(X.done||why(X,a)) break; X=apply(X,a); n++; } X.early=1; return {X,n}; }
+// Why the first player can't do this although the order of the moves would allow it: a boat the second player has moved ahead is in the way
+const crossed = (S,X,a) => X&&(a.t==='ferry'||a.t==='place'&&S.lay[a.p]==='ferry')?why(fuse(S,X),a):'';
+// The table as the first player (or somebody watching) sees it: their own turn, with what the second player has done ahead
+const fuse = (S,X) => ({...X,early:0,done:X.done,cur:S.cur,ph:S.ph,ask:S.ask,goals:S.goals,soon:X.goals,deckG:S.deckG,deckH:S.deckH,outG:S.outG,outH:S.outH,rnd:S.rnd,bell:S.bell||X.bell,v:S.v,by:S.by,shown:S.shown,fx:S.fx});
 
 // ---------- the end of a night ----------
 function dawn(S){
@@ -333,6 +353,6 @@ function legal(S){
   for(const b of p.boats){ if(b.u) continue; const x=S.water[b.q]; if(x.g!=null){ for(const s of picks(asks(DRIFT[x.g]))) ok({t:'take',q:b.q,s}); } else houses(r=>({t:'take',q:b.q,r}),x.h); }
   out.push({t:'end'}); return out;
 }
-return {RULE,OPT,OPTMAX,GOODS,BASIC,KINDS,KIND,START,FACING,NEXT,PLACES,SHORE,DRIFT,HOUSES,HIDS,KEEPERS,STORMS,GOALS,opp,clone,beam,crossings,newGame,copy,apply,why,legal,lampWhy,lampSpots,boatSpots,
+return {both,early,ahead,crossed,fuse,mover,RULE,OPT,OPTMAX,GOODS,BASIC,KINDS,KIND,START,FACING,NEXT,PLACES,SHORE,DRIFT,HOUSES,HIDS,KEEPERS,STORMS,GOALS,opp,clone,beam,crossings,newGame,copy,apply,why,legal,lampWhy,lampSpots,boatSpots,
   plots,nights,on,stock,storeOf,dockOf,costOf,covers,free,canBuild,powers,has,ferryLeft,kinds,built,tally,worth,asks,fill,picks,open:open_,stormAt,stormAsk,stormWords,street,power,score,seedOf,pl,words};
 })();

@@ -44,8 +44,12 @@ const msgJ = G => 'J'+G.gid+cleanName(G.names[E.opp(G.hostSeat)]);
 const msgM = (G,i,chk) => 'M'+G.gid+b36(i,2)+G.moves[i]+chk;
 const msgX = (G,seat) => 'X'+G.gid+seat, msgY = (G,seat) => 'Y'+G.gid+seat, msgA = (G,seat,id) => 'A'+G.gid+seat+(id||'-');      // A: my turn-alert id (8 characters), or - for off
 const msgR = G => 'R'+G.gid+b36(Math.min(G.moves.length,1295),2)+rand(3);                      // "I have this many moves"
+// The moves the second player has made ahead tonight (engine: both at once), always the whole list. It is no part of the log's order: only a picture of what they are doing, and
+// what takes its place in the log when the first player has finished. key: which night it belongs to. rev counts up with every change, a move taken back too. Older copies ignore this line
+const aheadKey = S => shortHash(S.key||''), msgQ = G => 'Q'+G.gid+G.q.k+b36(Math.min(G.q.r,46655),3)+G.q.m.map(c=>'.'+c).join('');
 function parse(t){
-  t=String(t||'').trim(); if(t.length<7||t.length>18) return null; const type=t[0], gid=t.slice(1,6), rest=t.slice(6); let m; if(!/^[0-9a-z]{5}$/.test(gid)) return null;
+  t=String(t||'').trim(); if(t[0]==='Q'){ const m=/^Q([0-9a-z]{5})([0-9a-z]{4})([0-9a-z]{3})((?:\.[0-9a-z]{1,8}){0,24})$/.exec(t); if(!m) return null; const l=m[4].split('.').slice(1); return l.every(c=>c!=='u'&&MOVE.test(c))?{type:'Q',gid:m[1],q:{k:m[2],r:parseInt(m[3],36),m:l}}:null; }
+  if(t.length<7||t.length>18) return null; const type=t[0], gid=t.slice(1,6), rest=t.slice(6); let m; if(!/^[0-9a-z]{5}$/.test(gid)) return null;
   if(type==='N'){ if(!(m=/^([a-z])([0-9a-z]{2})([AB])(.*)$/.exec(rest))) return null; const x=parseInt(m[2],36), newer=!SETS.includes(m[1])||x>E.OPTMAX; return {type,gid,set:m[1],x,hostSeat:m[3],name:cleanName(m[4])||'Host',newer}; }
   if(type==='J') return {type,gid,name:cleanName(rest)||'Guest'};
   if(type==='M'){ const code=rest.slice(2,-1); return /^[0-9a-z]{2}/.test(rest)&&MOVE.test(code)?{type,gid,i:parseInt(rest.slice(0,2),36),code,chk:rest.slice(-1)}:null; }
@@ -54,5 +58,5 @@ function parse(t){
   if(type==='R') return /^[0-9a-z]{5}$/.test(rest)?{type,gid,n:parseInt(rest.slice(0,2),36),nonce:rest.slice(2)}:null;
   return null;
 }
-return {SETS,MOVE,UNDO_DEPTH,encode,decode,step,top,replay,fresh,check,shortHash,stateHash,newGid,cleanName,msgN,msgJ,msgM,msgX,msgY,msgA,msgR,parse,fnv};
+return {SETS,MOVE,UNDO_DEPTH,encode,decode,step,top,replay,fresh,check,shortHash,stateHash,newGid,cleanName,msgN,msgJ,msgM,msgX,msgY,msgA,msgR,msgQ,aheadKey,parse,fnv};
 })();

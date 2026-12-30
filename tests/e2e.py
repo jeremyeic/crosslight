@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Crosslight end to end: real pages in Chrome, tests/mock_relay.py standing in for the relay. e2e.py [test names]
 LIVE=1 plays on the published site through the real relay (alerts are caught, so no device buzzes): LIVE=1 e2e.py two table undo"""
-import functools, http.server, os, sys, threading, time
+import functools, http.server, os, random, sys, threading, time
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, 'tests'))
 from mock_relay import RELAY, serve_relay
@@ -30,20 +30,22 @@ class Dev:
     def host(s, name, seat='A'): s.named(name); s.tap(f'[data-act=hseat][data-s={seat}]'); s.tap('[data-act=hostnet]'); s.wait('X.G'); s.tap('#lsheet .x'); return s.ev('X.G.gid')
     def join(s, name, code): s.named(name); s.tap('[data-act=joinnet]'); s.p.fill('#jcode', code); s.tap('[data-act=joingo]')
     def table(s, code): s.tap('[data-act=astable]'); s.p.fill('#jcode', code); s.tap('[data-act=joingo]')
-def same(*d): return len({x.ev('X.G.moves.length+X.P.stateHash(X.S)') for x in d}) == 1
+# the same moves in the log, and the same table on every screen (while both use their lamps and boats, what is made ahead is not in the log yet)
+SEEN = 'X.G.moves.length+X.P.stateHash(X.C||X.S)+JSON.stringify([X.S.P,X.S.water])'
+def same(*d): return len({x.ev(SEEN) for x in d}) == 1
 def settle(*d, t=15):
     e = time.time() + t
     while time.time() < e:
         if all(x.ev('!!(X.G&&X.S)&&!X.playing') for x in d) and same(*d): return True
         time.sleep(.04)
     return False
-where = lambda *d: [x.ev('X.G&&X.S&&[X.G.moves.length,X.P.stateHash(X.S),X.playing,X.S.cur,X.G.mySeat]') for x in d]
-MOVE = 'X.act(X.AI.choose(X.S,1))'
+where = lambda *d: [x.ev('X.G&&X.S&&[X.G.moves.length,X.P.stateHash(X.C||X.S),X.playing,X.S.cur,X.G.mySeat,X.S.ph,X.G.q]') for x in d]
+MOVE = 'X.act(X.AI.choose(X.plain?X.plain(X.S):X.S,1))'
 def play(devs, stop='false', watch=(), limit=450):
     for k in range(limit):
         if not settle(*devs, *watch): check('devices agree on the way', False, where(*devs, *watch)); return k
         if devs[0].ev('!!X.S.over||' + stop): return k
-        m = next((d for d in devs if d.ev('X.live()')), None)
+        m = next((d for d in random.sample(devs, len(devs)) if d.ev('X.live()')), None)       # both may move at once: any of them, in any order
         if not m:
             time.sleep(.1)
             if not any(d.wait('X.live()||X.S.over', 8) for d in devs): check('somebody can move', False, where(*devs, *watch)); return k
