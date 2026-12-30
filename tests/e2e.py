@@ -103,9 +103,20 @@ def t_solo(b):
         a.tap('[data-act=solosheet]'); a.tap(f'[data-act=solo][data-l="{l}"]'); a.wait('X.live()'); play([a]); check(f'a whole game against level {l + 1}', a.ev('!!X.S.over') and a.wait('document.querySelector(".fin")')); a.tap('.fin [data-act=home]')
     check('finished games are in the list', a.p.locator('.sv .gl').count() == 3); n = a.ev('Object.keys(X.games).length'); a.tap('[data-act=gdel]'); a.tap('[data-act=confirmok]'); check('and can be deleted', a.ev('Object.keys(X.games).length') == n - 1)
 def t_take(b):
-    a = Dev(b, 'Ann'); a.tap('[data-act=solosheet]'); a.tap('[data-act=solo][data-l="1"]'); a.wait('X.live()'); play([a], 'X.G.moves.length>5'); a.wait('X.live()', 30); h = a.ev('X.P.stateHash(X.S)')
-    a.ev(MOVE); a.wait('X.live()||X.S.over', 30); a.tap('[data-act=undo]'); check('undo against the computer comes back to your own last turn', a.wait(f'X.live()&&X.P.stateHash(X.S)==="{h}"'), where(a))
-    a.p.close(); a.open(); check('and survives closing the page', a.wait('X.live()') and a.ev('X.P.stateHash(X.S)') == h)
+    a = Dev(b, 'Ann'); a.tap('[data-act=solosheet]'); a.tap('[data-act=solo][data-l="1"]'); a.wait('X.live()'); H = 'X.P.stateHash(X.S)'; n = a.ev('X.G.moves.length'); h = a.ev(H)
+    a.ev(MOVE); check('the computer answers a lamp', a.wait(f'X.live()&&X.G.moves.length>={n + 2}', 30), where(a)); a.tap('[data-act=undo]'); check('undo against the computer takes back its answer too', a.wait(f'X.live()&&{H}==="{h}"'), where(a))
+    # a move that turns over no new card can be taken back; one that does can't, and the game says why
+    some = lambda new: f'X.E.legal(X.S).find(a=>a.t!=="end"&&(X.E.apply(X.S,a).shown{">" if new else "==="}X.S.shown))'; done = set()
+    for _ in range(60):
+        if len(done) == 2: break
+        play([a], 'X.S.ph==="take"&&X.live()'); new = 'plain' in done
+        if a.ev('X.S.ph==="take"&&X.live()&&!X.S.ask&&!!' + some(new)):
+            h = a.ev(H); k = a.ev('X.G.moves.length'); a.ev('X.act(' + some(new) + ')'); a.wait('X.live()||X.S.over', 30); a.tap('[data-act=undo]')
+            if new: check('a move that turned over a card stays, and the game says so', a.ev('X.ui.toastQ.some(q=>/New cards/.test(q.t))') and a.ev('X.G.moves.length') > k and a.ev(H) != h, where(a)); done.add('new')
+            else: check('undo against the computer comes back to your own last turn', a.wait(f'X.live()&&{H}==="{h}"'), where(a)); a.p.close(); a.open(); check('and survives closing the page', a.wait('X.live()') and a.ev(H) == h); done.add('plain')
+        else: a.ev(MOVE); a.wait('X.live()||X.S.over', 30)
+        if a.ev('!!X.S.over'): break
+    check('both kinds of move came up', len(done) == 2, done)
 WANT = """()=>{ const X=__CL, s=X.lstep(), S=X.S, w=typeof s.want==='function'?s.want(S):s.want, fits=(x,v)=>Array.isArray(x)?x.some(y=>JSON.stringify(y)===JSON.stringify(v)):JSON.stringify(x)===JSON.stringify(v), deep=(a,w)=>Object.keys(w).every(k=>w[k]&&typeof w[k]==='object'&&!Array.isArray(w[k])&&a[k]?deep(a[k],w[k]):fits(w[k],a[k])), l=X.E.legal(S).filter(a=>deep(a,w)); X.act(l[0]||w); }"""
 def t_lessons(b):
     a = Dev(b, 'Ann'); L = a.p.evaluate('__CL.DO.lessons()||document.querySelectorAll("#lsheet [data-act=lesson]").length'); a.p.evaluate('__CL.DO.close()'); check('there are lessons', L == 3, L)
