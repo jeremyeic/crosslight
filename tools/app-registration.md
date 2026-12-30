@@ -9,7 +9,7 @@ What the iOS session needs once the website is live and tested. Port 47824 is re
 `App/Sources/Catalog.swift`
 ```swift
             ("crosslight", "Crosslight", "Two lighthouse keepers, one bay", "2 players",
-             Color(red: 0.99, green: 0.76, blue: 0.29)),
+             Color(red: 0.45, green: 0.38, blue: 0.88)),
 ```
 `tools/sync_games.py`, WORDS
 ```python
