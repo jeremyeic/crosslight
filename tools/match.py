@@ -4,7 +4,7 @@
     python3 tools/match.py [-n deals] [-l 2,2] [-x options] [--patch file.js] [--sub file.json] [--json out] [--load out] [--from k] [--short]
 
 Every deal is played twice with the seats swapped, so -n 500 is 1,000 games. At most 4 processes. --patch: a file with `function PATCH(){ ... }` that changes
-E.HOUSES, E.RULE and so on before the first game (to try new numbers without touching the engine). Costs patched in E.HOUSES are seen by AI because it is loaded after it.
+E.HOUSES, E.RULE and so on before the first game (to try new numbers without touching the engine). -l c,2: the left one follows the first idea of src/coach.js. Costs patched in E.HOUSES are seen by AI because it is loaded after it.
 """
 import argparse, collections, json, math, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -23,9 +23,13 @@ def source(f):
     return s
 
 
+COACH = None      # --coach: another copy of src/coach.js, to compare two versions on the same deals
+
+
 def run(n, lv='2,2', x=0, patch='', start=0, head='', procs=4, ai=None):
     """plays n deals (2n games), returns the list of game records"""
-    eng, bot, play = source('src/engine.js'), ai or source('src/ai.js'), source('tests/match.js')       # read once: somebody may be editing them
+    eng, bot, play = source('src/engine.js'), ai or source('src/ai.js'), source('tests/match.js')
+    if 'c' in str(lv): bot = source('src/words.js') + '\n' + bot + '\n' + (open(COACH).read() if COACH else source('src/coach.js')); lv = ','.join("'c'" if z == 'c' else z for z in lv.split(','))       # read once: somebody may be editing them
     size = max(1, math.ceil(n / (procs * 4))); jobs = [(k, min(size, start + n - k)) for k in range(start, start + n, size)]
 
     def one(job):
@@ -53,6 +57,13 @@ def houses(patch=''):
 def report(gs, lv, short=False, patch=''):
     n = len(gs); H, KP = houses(patch); sides = [(g, k) for g in gs for k in (0, 1)]
     print(f'{n} games, levels {lv}')
+    if any('keep' in g for g in gs):
+        kp = collections.Counter(); [kp.update(g.get('keep', {})) for g in gs]; ids = collections.defaultdict(lambda: [0] * 4)
+        for g in gs:
+            for k, l in g.get('ideas', {}).items(): ids[k] = [a + b for a, b in zip(ids[k], l)]
+        print(f"  the first idea is level 2's own move in {pct(sum(g['same'] for g in gs), sum(g['all'] for g in gs)):.1f}% of {sum(g['all'] for g in gs)} decisions; ideas in a list (0, 1, 2, 3): {dict(ids)}")
+        for ph in ('lamp', 'boat', 'take'):
+            tot = sum(v for k, v in kp.items() if k.startswith(ph + ' ')); print(f'  {ph}: {tot} things named as still to come: ' + ', '.join(f'{k[len(ph)+1:]} {v} ({pct(v, tot):.1f}%)' for k, v in sorted(kp.items(), key=lambda z: -z[1]) if k.startswith(ph + ' ')))
     print(f"  left player wins {pct(sum(half(g, 0) for g in gs), n):.1f}% (+-{se(n):.1f}), whoever is first {pct(sum(half(g, g['first']) for g in gs), n):.1f}%, draws {pct(sum(g['win'] < 0 for g in gs), n):.1f}%")
     sc = [g['score'][k]['sum'] for g, k in sides]; mg = [abs(g['score'][0]['sum'] - g['score'][1]['sum']) for g in gs]
     q = sorted(sc); print(f"  points {mean(sc):.1f} (sd {sd(sc):.1f}; a tenth below {q[len(q)//10]}, a tenth above {q[len(q)*9//10]}); 25 to 50: {pct(sum(25 <= s <= 50 for s in sc), len(sc)):.0f}%; left {mean(g['score'][0]['sum'] for g in gs):.1f}, right {mean(g['score'][1]['sum'] for g in gs):.1f}; first {mean(g['score'][g['first']]['sum'] for g in gs):.1f}, second {mean(g['score'][1-g['first']]['sum'] for g in gs):.1f}")
@@ -106,7 +117,7 @@ def report(gs, lv, short=False, patch=''):
 
 
 if __name__ == '__main__':
-    a = argparse.ArgumentParser(); a.add_argument('-n', type=int, default=100); a.add_argument('-l', default='2,2'); a.add_argument('-x', type=int, default=0); a.add_argument('--patch'); a.add_argument('--json'); a.add_argument('--load'); a.add_argument('--from', dest='start', type=int, default=0); a.add_argument('--short', action='store_true'); a.add_argument('--sub'); a = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument('-n', type=int, default=100); a.add_argument('-l', default='2,2'); a.add_argument('-x', type=int, default=0); a.add_argument('--patch'); a.add_argument('--coach'); a.add_argument('--json'); a.add_argument('--load'); a.add_argument('--from', dest='start', type=int, default=0); a.add_argument('--short', action='store_true'); a.add_argument('--sub'); a = a.parse_args(); COACH = a.coach
     if a.sub: SUBS += json.load(open(a.sub))
     if a.load: gs = [json.loads(l) for l in open(a.load)]
     else: gs = run(a.n, a.l, a.x, open(a.patch).read() if a.patch else '', a.start)

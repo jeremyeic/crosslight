@@ -102,7 +102,7 @@ const KEEPERS = [
   {id:'2', name:'Celia', job:'Gardener',    start:'c',   pw:{cheap:['g','c'],built:['g','s']}},
   {id:'3', name:'Dov',   job:'Captain',     start:'',    pw:{ferry:1}},
   {id:'4', name:'Edda',  job:'Fog Walker',  start:'wgcp',pw:{fog:1,store:5}},
-  {id:'5', name:'Finn',  job:'Ship Builder',start:'cw',  pw:{cheap:['b','w'],built:['b','s']}},
+  {id:'5', name:'Finn',  job:'Sailor',start:'cw',  pw:{cheap:['b','w'],built:['b','s']}},
   {id:'6', name:'Greta', job:'Glassblower', start:'g',   pw:{cheap:['w','g'],built:['w','s']}},
   {id:'7', name:'Hugo',  job:'Trader',      start:'wgc', pw:{more:['trade','s']}},
   {id:'8', name:'Ines',  job:'Storm Watcher',start:'wgcp',pw:{shelter:9}},

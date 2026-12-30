@@ -59,13 +59,13 @@ def t_skip(b):         # Skip and Escape run through the computer's turns; Undo 
         a.wait('X.live()||X.S.over', 20); h = a.ev('X.P.stateHash(X.S)'); a.ev(MOVE)
         if not a.wait("document.querySelector('[data-act=skip]')", 2): continue
         w = how[n % 3]; t = time.time(); n += 1
-        if w == 'tap': a.p.locator('#acts [data-act=skip]').click(); ok = a.wait('X.live()||X.S.over', 6)
+        if w == 'tap': a.p.locator('#say [data-act=skip]').click(timeout=3000); ok = a.wait('X.live()||X.S.over', 6)
         elif w == 'key': a.p.keyboard.press('Escape'); ok = a.wait('X.live()||X.S.over', 6)
         else: a.tap('#acts [data-act=undo]'); ok = a.wait(f'X.live()&&X.P.stateHash(X.S)==={h!r}', 6)
         check(f'{w}: my turn again', ok and time.time() - t < 5, (round(time.time() - t, 1), a.ev('[X.playing,X.S.cur,X.G.moves.length]')))
     check('enough turns to skip', n >= 6, n)
 def t_newcomer(b):     # the very first game: three lines, and a lesson if you'd rather
-    a = Dev(b, 'New'); a.p.evaluate("localStorage.setItem('crosslight.prefs','{\"view\":\"flat\",\"fast\":true,\"fx\":false,\"music\":false}')"); a.p.close(); a.ctx.close(); a = Dev(b, 'New', ',"seen":{}'); a.tap('[data-act=solosheet]'); a.tap('[data-act=solo][data-l="0"]'); a.wait('X.ui.sheet'); check('the first game explains itself', 'How it goes' in a.p.inner_text('#lsheet')); a.tap('[data-act=showme]'); check('Show me first opens a lesson', a.wait('X.G.lesson') and a.ev('Object.keys(X.games).length') == 0)
+    a = Dev(b, 'New'); a.p.evaluate("localStorage.setItem('crosslight.prefs','{\"view\":\"flat\",\"fast\":true,\"fx\":false,\"music\":false}')"); a.p.close(); a.ctx.close(); a = Dev(b, 'New', ',"seen":{}'); a.tap('[data-act=solosheet]'); a.tap('[data-act=solo][data-l="0"]'); a.wait('X.ui.sheet'); check('the first game explains itself', 'How to play' in a.p.inner_text('#lsheet')); a.tap('[data-act=showme]'); check('Show me first opens a lesson', a.wait('X.G.lesson') and a.ev('Object.keys(X.games).length') == 0)
     a.ev('X.DO.home()'); solo(a); check('it explains itself only once', a.ev('!X.ui.sheet'))
     for k in range(25):    # a first game that the computer begins
         a.ev('(X.DO.home(),X.prefs.seen={})'); a.tap('[data-act=solosheet]'); a.tap('[data-act=solo][data-l="0"]'); a.wait('X.ui.sheet')
@@ -93,13 +93,13 @@ def t_look(b):         # looking never changes the game, and the choice stays wh
     for k in ('goal', 'nights'): a.ev(f'X.DO.{k}({{i:0}})') if k == 'nights' else None
     check('the storms can be seen', a.wait("X.ui.sheet&&X.ui.sheet.k==='nights'") and 'storm' in a.p.inner_text('#lsheet').lower()); a.p.keyboard.press('Escape'); check('nothing of this was a move', a.ev('X.G.moves.length') == n)
 def t_undoall(b):      # Undo goes back to the start of one's turn, but never past a card that was turned over
-    a = Dev(b, 'U'); a.tap('[data-act=local]'); a.wait('X.live()'); play([a], 'X.S.night>=3&&X.S.ph==="take"'); n = 0
+    a = Dev(b, 'U'); a.tap('[data-act=local]'); a.wait('X.live()'); play([a], 'X.S.night>=3&&X.S.ph==="take"'); n = 0     # no more than 200 in one game, so not for ever
     for _ in range(300):
-        if a.ev('!!X.S.over') or n > 12: break
+        if a.ev('!!X.S.over||X.G.moves.filter(c=>c==="u").length>195') or n > 12: break
         h, k, sh = a.ev('X.P.stateHash(X.S)'), a.ev('X.G.moves.length'), a.ev('X.S.shown'); a.ev(MOVE); a.wait('!X.playing')
         if a.ev('X.S.over'): break
         if a.ev('X.S.shown') != sh: a.ev('X.DO.undo()'); time.sleep(.05); a.ev('X.G.moves.length') == k + 1 or check('a turned card can’t be taken back', False, a.ev('X.G.moves.slice(-3)')); n += 1
-        else: a.ev('X.DO.undo()'); ok = a.wait(f'X.P.stateHash(X.S)==={h!r}', 4); ok or check('undo gives back the same position', False, a.ev('X.G.moves.slice(-3)')); a.ev(MOVE); a.wait('!X.playing')
+        else: a.ev('X.DO.undo()'); ok = a.wait(f'X.live()&&X.P.stateHash(X.S)==={h!r}', 4); ok or check('undo gives back the same position', False, a.ev('[X.G.moves.slice(-3),X.playing,X.V===X.S,X.live(),document.querySelector("#ltoast").innerText,X.G.moves.filter(c=>c==="u").length]')); a.ev(MOVE); a.wait('!X.playing')
     check('undo tried all along a game', n > 3 and not FAILS, n)
 
 if __name__ == '__main__':

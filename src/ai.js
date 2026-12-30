@@ -57,7 +57,7 @@ function streetV(C,l,r,B,left){ const size=C.plots[r], m=size-l.length; if(!m){ 
 function info(C,w,isle){ const key=isle.map(r=>r.join('')).join('|'); let I=C.inf[w].get(key); if(!I) C.inf[w].set(key,I=judge(C,w,isle)); return I; }
 function judge(C,w,isle){
   const S=C.S, p=S.P[w], t=C.t, l=isle.flat(), n=l.length, left=C.size-n, full=!left, last=C.last||full, B=last?0:Math.min(left,t.rate*C.left), Lf=last?0:C.left, u=t.good*C.f, K={h:0,b:0,w:0,g:0,t:0}; for(const id of l) K[id[0]]++;
-  const I={isle,n,full,cheap:[],built:[],row:[],catch:[],more:{},room:RULE.store,docks:RULE.dock,saves:0,leftP:0,leftA:0,fog:0,face:0,ferry:0,dive:0,kids:new Map(),v:0}; let v=0;
+  const I={isle,n,full,cheap:[],built:[],row:[],catch:[],more:{},room:RULE.store,docks:RULE.dock,saves:0,leftP:0,leftA:0,fog:0,face:0,ferry:0,dive:0,kids:new Map(),look:'',v:0}; let v=0;
   const pw=[]; for(const id of l){ v+=HOUSES[id].pts; if(HOUSES[id].pw) pw.push(HOUSES[id].pw); } if(p.keeper!=null) pw.push(KEEPERS.find(k=>k.id===p.keeper).pw);
   for(let r=0;r<isle.length;r++) v+=streetV(C,isle[r],r,B,left);
   // how many more of each kind: a player builds more of what already pays
@@ -76,6 +76,7 @@ function judge(C,w,isle){
     if(x.most){ const d=K[x.most[0]]-C.K[opp(w)][x.most[0]]; v+=x.most[1]*(last?(d>0?1:0):Math.max(.05,Math.min(.95,.42+.22*d))); }
     if(x.pair) v+=x.pair[2]*Math.min(K[x.pair[0]]+more(x.pair[0])*.8,K[x.pair[1]]+more(x.pair[1])*.8);
     if(x.left){ if(x.left[0]==='p'){ I.leftP+=x.left[1]; if(!last) v+=.5; } else { I.leftA+=x.left[1]; if(!last) v+=1.3; } } }
+  I.look=full?'full':I.cheap.map(c=>c.join('')).sort().join('');                            // what the worth of new buildings depends on, for lookV's memory
   I.v=v+(full&&!C.last?C.endB[w]:0); I.last=last; return I; }
 const kid = (C,w,I,id,r) => { const k=id+r; let x=I.kids.get(k); if(!x){ const isle=I.isle.slice(); isle[r]=isle[r].concat(id); I.kids.set(k,x=info(C,w,isle)); } return x; };
 function costOf(I,id){ const c=COST[id]; if(!I.cheap.length) return c; let o=c; for(const [k,g] of I.cheap) if(k===id[0]&&o[GI[g]]>0){ if(o===c) o=c.slice(); o[GI[g]]--; } return o; }
@@ -102,7 +103,7 @@ function gainOf(C,w,id){ const m=C.gainM[w]; let v=m.get(id); if(v==null){ const
 const priceOf = (C,w,id) => { const c=costOf(C.base[w],id); return ((c[0]+c[1]+c[2])*C.t.good+c[3]*C.t.pearl)*C.f; };
 const dockV = (C,w,id) => C.last||C.left<.8?0:Math.max(0,C.t.dock*(gainOf(C,w,id)-priceOf(C,w,id)*.85-C.t.lamp)*Math.min(1,C.left/2)+.1);
 // the Post Office: the better of two buildings nobody has seen yet
-function lookV(C,w,I,g,dock){ const k=g[0]+','+g[1]+','+g[2]+','+g[3]+','+g[5]+(dock.length<I.docks?'d':''), m=C.lookM[w]; let v=m.get(k); if(v!=null) return v; const l=[], room=dock.length<I.docks, free=I.n<C.size;
+function lookV(C,w,I,g,dock){ const k=g[0]+','+g[1]+','+g[2]+','+g[3]+','+g[5]+(dock.length<I.docks?'d':'')+I.look, m=C.lookM[w]; let v=m.get(k); if(v!=null) return v; const l=[], room=dock.length<I.docks, free=I.n<C.size;
   for(const id of C.unseenH){ let x=room?dockV(C,w,id):0; if(free){ const c=costOf(I,id); let miss=0, s=0; for(let i=0;i<3;i++){ if(c[i]>g[i]) miss+=c[i]-g[i]; s+=C.gv[i][g[i]]-C.gv[i][Math.max(0,g[i]-c[i])]; } if(miss<=g[5]&&c[3]<=g[3]){ s+=miss*C.t.good*C.f+C.gv[3][g[3]]-C.gv[3][g[3]-c[3]]; x=Math.max(x,gainOf(C,w,id)-s); } } l.push(Math.max(0,x)); }
   l.sort((a,b)=>b-a); const n=l.length; v=0; if(n<2) v=l[0]||0; else for(let i=0;i<n-1;i++) v+=l[i]*(n-1-i)*2/(n*(n-1)); m.set(k,v); return v; }
 function driftV(C,w){ const I=C.base[w], p=C.S.P[w], g0=[p.w,p.g,p.c,p.p]; let v=0; for(const i of C.unseenG){ const g=[g0[0],g0[1],g0[2],g0[3],0,0]; let c=DRIFT[i]; for(const [x,s] of I.catch) if(c.includes(x)) c+=s; put(g,c); settle(C,g); v+=g[4]; if(!I.last) for(let k=0;k<4;k++) v+=C.gv[k][Math.min(40,g[k])]-C.gv[k][Math.min(40,g0[k])]; } return C.unseenG.length?v/C.unseenG.length:0; }
@@ -166,7 +167,7 @@ function* lamps(S,L){
   // both sets are full: who gets what. Where both want a boat on one square, the player who goes first has it
   const clash=new Map();
   const both=(ma,mb,my)=>{ const a=first==='A'?ma:mb, b=first==='A'?mb:ma, ea=first===w&&my?my.get(a)||get(first,a):get(first,a), sec=opp(first); let eb=sec===w&&my?my.get(b)||get(sec,b):get(sec,b);
-    if(ea.b&eb.b){ const k=(b*512+eb.x)*512+ea.b; let f=clash.get(k); if(!f){ f=setV(C,sec,b,eb.x&~ea.b); clash.set(k,f); } eb=f; } return first==='A'?[ea.v,eb.v]:[eb.v,ea.v]; };
+    if(ea.b&eb.b){ const k=(b*512+eb.x)*512+ea.b; let f=clash.get(k); if(!f){ f=setV(C,sec,b,eb.x&~ea.b); clash.set(k,f); } eb=f; } return first==='A'?[ea,eb]:[eb,ea]; };
   // how promising a place is for each, to look at good ones first
   const hope={A:Array(16).fill(-99),B:Array(16).fill(-99)}; for(const s of 'AB') for(const [m,e] of tab[s]) for(const p of bits(m&~mask[s])) if(e.v>hope[s][p]) hope[s][p]=e.v;
   const order={}; for(const s of 'AB') order[s]=[...Array(N).keys()].filter(p=>hope[s][p]>-99).sort((a,b)=>hope[s][b]-hope[s][a]||a-b);
@@ -179,20 +180,25 @@ function* lamps(S,L){
   const next=(ma,mb,s)=>{ const oo=opp(s), me=s==='A'?ma:mb, ot=s==='A'?mb:ma; const free=(x,a,b)=>{ if(count(a)>=RULE.lamps) return false; for(let p=0;p<N;p++) if(can(x,p,a,b)) return true; return false; }; return free(oo,ot,me)?oo:free(s,me,ot)?s:null; };
   const wide=L.deep?(N>12?9:12):0;
   // alpha-beta, always as A minus B
-  const ab=(ma,mb,s,lo,hi)=>{ if(!s){ const [a,b]=both(ma,mb,my); return a-b; } const key=ma*65536+mb, k=TT.get(key); if(k){ if(k.f===0) return k.v; if(k.f===1){ if(k.v>=hi) return k.v; } else if(k.v<=lo) return k.v; }
+  const ab=(ma,mb,s,lo,hi)=>{ if(!s){ const [a,b]=both(ma,mb,my); return a.v-b.v; } const key=ma*65536+mb, k=TT.get(key); if(k){ if(k.f===0) return k.v; if(k.f===1){ if(k.v>=hi) return k.v; } else if(k.v<=lo) return k.v; }
     const me=s==='A'?ma:mb, ot=s==='A'?mb:ma, l=order[s]; let v=s==='A'?-1e9:1e9, n=0, a=lo, b=hi; C.n++;
     for(let i=0;i<l.length&&n<wide;i++){ const p=l[i]; if(!can(s,p,me,ot)) continue; n++; const na=s==='A'?ma|1<<p:ma, nb=s==='A'?mb:mb|1<<p, x=ab(na,nb,next(na,nb,s),a,b); if(s==='A'){ if(x>v) v=x; if(v>a) a=v; } else { if(x<v) v=x; if(v<b) b=v; } if(a>=b) break; }
-    if(!n){ const [x,y]=both(ma,mb,my); v=x-y; } TT.set(key,{v,f:v<=lo?-1:v>=hi?1:0}); return v; };
+    if(!n){ const [x,y]=both(ma,mb,my); v=x.v-y.v; } TT.set(key,{v,f:v<=lo?-1:v>=hi?1:0}); return v; };
   const sign=w==='A'?1:-1;
   // a look at one half-finished set: the best and the next best it can still become, while the other's lines are closed
   const half=(s,me,ot,t)=>{ const top=[-1e9,-1e9,-1e9]; const T=t||tab[s]; for(const [m,e] of T){ if((m&me)!==me||count(m)<Math.min(RULE.lamps,3)) continue; let ok=1; for(let x=m&~me;x;x&=x-1){ const p=31-Math.clz32(x&-x); if(!can(s,p,me,ot)){ ok=0; break; } } if(!ok) continue; const v=e.v; if(v>top[0]){ top[2]=top[1]; top[1]=top[0]; top[0]=v; } else if(v>top[1]){ top[2]=top[1]; top[1]=v; } else if(v>top[2]) top[2]=v; } if(top[0]<-1e8) return get(s,me).v; for(let i=1;i<3;i++) if(top[i]<-1e8) top[i]=top[i-1]-1; const left=RULE.lamps-count(me); return left<=0?top[0]:left===1?top[0]*.7+top[1]*.3:top[0]*.45+top[1]*.3+top[2]*.25; };
   if(!L.deep){ for(const r of roots){ const me=mask[w]|1<<r.p; r.v=half(w,me,mask[o],r.my)-(r.my?C.t.mirror:0)-L.deny*half(o,mask[o],me); yield; } }
   else { let best=-1e9;                                                                  // best: from w's side
-    for(const r of roots){ my=r.my||null; if(my) TT.clear(); const ma=mask.A|(w==='A'?1<<r.p:0), mb=mask.B|(w==='B'?1<<r.p:0), cost=r.my?C.t.mirror:0, s=next(ma,mb,w), lim=best+cost-.6; let v;
+    for(const r of roots){ my=r.my||null; if(my) TT.clear(); const ma=mask.A|(w==='A'?1<<r.p:0), mb=mask.B|(w==='B'?1<<r.p:0), cost=r.my?C.t.mirror:0, s=next(ma,mb,w), lim=best+cost-(L.gap||.6); let v;
       if(!s||s===w) v=sign*ab(ma,mb,s,-1e9,1e9);
       else { v=1e9; const me=w==='A'?ma:mb, ot=w==='A'?mb:ma; for(const p of order[o]){ if(!can(o,p,ot,me)) continue; const na=o==='A'?ma|1<<p:ma, nb=o==='A'?mb:mb|1<<p, lo=w==='A'?lim:-v, hi=w==='A'?v:-lim; const x=sign*ab(na,nb,next(na,nb,o),lo,hi); if(x<v) v=x; yield; if(v<=lim) break; } if(v>1e8) v=sign*ab(ma,mb,null,-1e9,1e9); }
       r.v=v-cost; if(r.v>best) best=r.v; if(my) TT.clear(); yield; } }
-  return roots.map(r=>({a:r.a,v:r.v})); }
+  // for the ideas: how each good first move goes on when both place well (line), and what it takes away from the other player's best set (shut)
+  if(L.line){ const top=Math.max(...roots.map(r=>r.v)), open=(s,me,ot)=>{ let b=null; for(const [m,e] of tab[s]){ if((m&me)!==me||b&&e.v<=b.v) continue; let ok=1; for(const p of bits(m&~me)) if(!can(s,p,me,ot)) ok=0; if(ok) b={m,v:e.v,b:e.b}; } return b||{m:me,v:get(s,me).v,b:0}; }, was=open(o,mask[o],mask[w]);
+    for(const r of roots) if(r.v>=top-L.gap){ my=r.my||null; if(my) TT.clear(); let ma=mask.A|(w==='A'?1<<r.p:0), mb=mask.B|(w==='B'?1<<r.p:0), s=next(ma,mb,w); const me=w==='A'?ma:mb;
+      while(s){ let to=null, v=0, n=0; for(const p of order[s]){ if(n>=wide) break; if(!can(s,p,s==='A'?ma:mb,s==='A'?mb:ma)) continue; n++; const na=s==='A'?ma|1<<p:ma, nb=s==='A'?mb:mb|1<<p, x=(s==='A'?1:-1)*ab(na,nb,next(na,nb,s),-1e9,1e9); if(!to||x>v+1e-9){ v=x; to=[na,nb]; } yield; } if(!to) break; s=next(to[0],to[1],s); [ma,mb]=to; }
+      const [a,b]=both(ma,mb,my), now=open(o,mask[o],me); r.line={A:{m:ma,b:a.b,x:a.x,v:a.v},B:{m:mb,b:b.b,x:b.x,v:b.v}}; r.shut={v:was.v-now.v,m:was.m,b:was.b}; if(my) TT.clear(); yield; } }
+  return roots.map(r=>r.line?{a:r.a,v:r.v,line:r.line,shut:r.shut}:{a:r.a,v:r.v}); }
 
 // ---------- everything else ----------
 const SWAP=(()=>{ const one=['wg','wc','gw','gc','cw','cg'], out=[], go=(i,s)=>{ if(s) out.push(s); if(s.length<2*RULE.swaps) for(let j=i;j<6;j++) go(j,s+one[j]); }; go(0,''); return out.filter(s=>{ const a=[...s].filter((_,i)=>i%2===0), b=[...s].filter((_,i)=>i%2); return !a.some(x=>b.includes(x)); }); })();
@@ -218,7 +224,7 @@ function* turn(S,L){ const w=S.cur, C=make(S,L), out=[], p=S.P[w];
   for(const a of uses(S)){ let v;
     if(a.t==='end') v=finish(C,w,C.base[w],bagOf(p),p.dock,p.bag);
     else if(a.t==='place'&&S.lay[a.p]==='drift') v=0; else if(a.t==='place'&&S.lay[a.p]==='look') v=rest(C,S,w)+1e-6;     // turned-over cards come first: nothing else has to wait for them
-    else { const X=E.apply(S,a,true); v=rest(C,X,w); }
+    else { const X=E.apply(S,a,true); v=rest(C,X,w)+X.P[w].goal-p.goal; }                                              // a goal reached by this very move is paid already: the rest no longer counts it
     out.push({a,v}); yield; }
   return out; }
 // The keepers, by how often they won with the proposed numbers (notes/ai.md). Measure again when their gifts or powers change
@@ -230,7 +236,8 @@ function* think(S0,L){ const S=hide(S0), l=[];
   if(S.ph==='take'&&!S.ask&&!E.open(S.P[S.cur])) return [{a:{t:'end'},v:0}];
   return S.ph==='lamp'?yield* lamps(S,L):yield* turn(S,L); }
 // job: {step(ms) -> done, list: every sensible move with its worth, best first}
-function job(S,level){ const L=LEVELS[Math.max(0,Math.min(2,level|0))], it=think(S,L), o={list:null,pieces:0,step(ms){ if(o.list) return true; const end=ms==null?Infinity:Date.now()+ms; for(;;){ const r=it.next(); o.pieces++; if(r.done){ r.value.forEach((x,i)=>{ x.i=i; }); o.list=r.value.sort((a,b)=>b.v-a.v||a.i-b.i); return true; } if(Date.now()>=end) return false; } }}; return o; }
+// level: 0 to 2, or settings of one's own (the ideas ask for more than a move)
+function job(S,level){ const L=typeof level==='object'?level:LEVELS[Math.max(0,Math.min(2,level|0))], it=think(S,L), o={list:null,pieces:0,step(ms){ if(o.list) return true; const end=ms==null?Infinity:Date.now()+ms; for(;;){ const r=it.next(); o.pieces++; if(r.done){ r.value.forEach((x,i)=>{ x.i=i; }); o.list=r.value.sort((a,b)=>b.v-a.v||a.i-b.i); return true; } if(Date.now()>=end) return false; } }}; return o; }
 // A weaker player sees every move's worth a little wrong, the same way every time it sees the same table
 function pick(S,l,L){ if(!L.noise||l.length<2||S.ph==='drop') return l[0].a; const d=dice(E.seedOf(seen(S)+'~')), n=S.ph==='lamp'?L.noise:L.noise*.35; let b=null, v=-1e9; for(const x of l){ const y=x.v+(d(1)+d(1)-1)*n; if(y>v){ v=y; b=x; } } return b.a; }
 function start(S,level){ const L=LEVELS[Math.max(0,Math.min(2,level|0))], j=job(S,level), o={best:null,step(ms){ if(o.best) return true; if(!j.step(ms)) return false; o.best=pick(S,j.list,L); return true; }}; return o; }

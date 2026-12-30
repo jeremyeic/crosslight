@@ -1,15 +1,21 @@
 // Games between computer players, one JSON line per game (tools/match.py starts this and adds the lines up).
 // Head: const FROM, GAMES, LV=[level, level], XO=options (-1: another mix every game), PATCH=function run before the first game, TA/TB=other weights for either side.
+// A level 'c' follows the first idea of the COACH all game. What its ideas named and what became of it goes into r.keep.
 // Every deal is played twice with the seats swapped.
 const from_=typeof FROM==='undefined'?0:FROM, games_=typeof GAMES==='undefined'?10:GAMES, lv_=typeof LV==='undefined'?[2,2]:LV, xo_=typeof XO==='undefined'?0:XO;
 if(typeof PATCH!=='undefined') PATCH(); const base_={...AI.T}, weigh=t=>{ Object.assign(AI.T,base_,t||{}); };
 // (two equal players would play the same game twice, so they get two different tables instead)
 const same_=lv_[0]===lv_[1]&&typeof TA==='undefined'&&typeof TB==='undefined';
+const RULE_=E.RULE, reach_=(S,w,q)=>{ const p=S.P[w], left=RULE_.lamps-p.lamps.length; if(E.crossings(p.lamps).includes(q)) return true; if(left<1||S.ph!=='lamp') return false; const l=E.lampSpots(S,w).map(n=>({p:n})); return l.some(v=>E.crossings(p.lamps.concat(v)).includes(q))||left>1&&l.some(v=>l.some(u=>u.p<v.p&&E.crossings([u,v]).includes(q))); };
 for(let i=from_;i<from_+games_;i++) for(let swap=0;swap<2;swap++){
   const x=xo_<0?(i*37+11)%256:xo_, who=w=>(w==='A')===!swap?0:1; let S=E.newGame({gid:'m'+i+(same_&&swap?'b':''),x}); const f=S.first, r={i,x,swap,first:who(f),nights:0,use:[{},{}],lamps:[{},{}],gain:[{},{}],drop:[0,0],stormG:[0,0],stormS:[0,0],stormB:[0,0],few:[0,0],seenH:{},cross:[0,0],boatH:[0,0],boatG:[0,0],built:[[],[]],swing:[]};
+  // steadiness: what the last first idea named as still to come tonight, against the next first idea of the same player
+  const said={}, tell=(S,w,y,c_)=>{ const p=S.P[w], o=said[w], K=r.keep=r.keep||{}, add=(k,n=1)=>{ K[k]=(K[k]||0)+n; }; if(o&&o.night===S.night&&S.ph!=='storm'){ add(o.ph); for(const t of o.aim){ const id=t.slice(1), q=+id, done=t[0]==='h'?E.built(p).includes(id):t[0]==='d'?p.dock.includes(id)||E.built(p).includes(id):E.crossings(p.lamps).includes(q)||p.boats.some(b=>b.q===q); if(done){ add(o.ph+' done'); continue; }
+      if(y.aim.includes(t)||y.plan.includes(t)){ add(o.ph+(y.aim.includes(t)?' named':' planned')); continue; } const left=RULE_.lamps-p.lamps.length, open=t[0]==='q'?S.water[q]&&reach_(S,w,q):p.dock.includes(id)||S.water.some((x,i)=>x&&x.h===id&&(S.ph!=='lamp'||reach_(S,w,i))); if(S.ph==='lamp'&&open&&S.shown===o.shown){ const z=c_.list.find(z=>z.aim.includes(t)||z.plan.includes(t)); add(o.ph+' gap '+(z?z.gap<.15?'under .15':z.gap<.3?'under .3':z.gap<.6?'under .6':'more':'not in the list')); } add(o.ph+(S.shown!==o.shown?' dropped after a card':!open?' closed by the other':S.ph==='lamp'?' dropped after a lamp':' dropped, nothing new')); if(typeof WHY!=='undefined'&&open&&S.shown===o.shown) print('DROP',o.ph,t,'|',o.label,'|',o.why,o.more.join(' '),'=>',y.label,'|',y.why,y.more.join(' ')); } }
+    said[w]={night:S.night,ph:S.ph,shown:S.shown,aim:y.aim||[],label:y.label,why:y.why,more:y.more}; };
   const val=(w,s)=>{ let v=0; for(const c of s) v+=c==='s'?1:c==='p'?2:1; return v; };
   while(!S.over){ const w=S.cur, k=who(w); if(typeof TA!=='undefined'||typeof TB!=='undefined') weigh(k?(typeof TB==='undefined'?null:TB):(typeof TA==='undefined'?null:TA));
-    const a=AI.choose(S,lv_[k]), was=S.ph, n0=S.night; if(!a||E.why(S,a)) throw new Error('game '+i+' x '+x+': '+JSON.stringify(a)+' '+E.why(S,a));
+    let a; if(lv_[k]==='c'){ const c=COACH.start(S); c.step(); a=c.list[0].a; tell(S,w,c.list[0],c); r.ideas=r.ideas||{}; const z=S.ph+(S.ask?'/'+S.ask.k:''); (r.ideas[z]=r.ideas[z]||[0,0,0,0])[c.list.length]++; r.same=(r.same||0)+(JSON.stringify(a)===JSON.stringify(AI.choose(S,2))?1:0); r.all=(r.all||0)+1; } else a=AI.choose(S,lv_[k]); const was=S.ph, n0=S.night; if(!a||E.why(S,a)) throw new Error('game '+i+' x '+x+': '+JSON.stringify(a)+' '+E.why(S,a));
     if(was==='lamp'&&a.p<12){ const n=S.lay[a.p]; r.lamps[k][n]=(r.lamps[k][n]||0)+1; if(S.P.A.lamps.length+S.P.B.lamps.length===0){ (r.lead=r.lead||{})[n]=(r.lead[n]||0)+1; } }
     const T=E.apply(S,a,true);
     for(const e of T.fx){ const q=e.w?who(e.w):0; if(e.k==='place') r.use[q][e.n]=(r.use[q][e.n]||0)+1; if(e.k==='gain'){ const s=e.src==null?'?':String(e.src), t=s.endsWith('@')?'place':s[0]==='k'?'keeper':s==='moon'?'moon':/^\d/.test(s)?'boat':'house'; r.gain[q][t]=(r.gain[q][t]||0)+val(e.w,e.s); }
