@@ -5,7 +5,7 @@ import hashlib, json, os, re, time
 from PIL import Image
 ROOT = os.path.dirname(os.path.abspath(__file__)); S = lambda *p: os.path.join(ROOT, 'src', *p); O = lambda f: os.path.join(ROOT, f)
 src = open(S('crosslight.src.html'), encoding='utf-8').read()
-for name in ('ENGINE', 'PROTO', 'NET', 'NEAR', 'SYNC', 'UI'): assert f'/*@@{name}-BEGIN@@*/' in src and f'/*@@{name}-END@@*/' in src, f'missing {name} markers'
+for name in ('ENGINE', 'PROTO', 'NET', 'NEAR', 'SYNC', 'REPORT', 'UI'): assert f'/*@@{name}-BEGIN@@*/' in src and f'/*@@{name}-END@@*/' in src, f'missing {name} markers'
 def include(m):
     if not os.path.exists(S(m.group(1))): assert os.environ.get('CL_DRAFT'), m.group(1) + ' is missing'; print('left out:', m.group(1)); return ''
     text = open(S(m.group(1)), encoding='utf-8').read(); assert '</script' not in text.lower(), m.group(1); return text

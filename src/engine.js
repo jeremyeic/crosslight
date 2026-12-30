@@ -45,7 +45,7 @@ const DRIFT = ['ww','ww','gg','gg','cc','cc','wg','wg','gc','gc','cw','cw','wgc'
 
 // ---------- buildings: id: [name, cost, points, power]. The first letter of an id is its kind ----------
 // Powers. now: goods at once. night: goods at the start of every night. cheap [kind, good]: that kind costs one of that good less. more [place, goods]: when your lamp there is used.
-// catch [good, goods]: when a boat brings that good. built [kind, goods]: when you build that kind (later ones). row [street, goods]: when you build in that street. store: room for more goods.
+// catch [good, goods]: when a boat brings that good. built [kind, goods]: when you build that kind (later ones). row [street, goods]: when you build in that street (in a short game, which has no third street, the third means the second). store: room for more goods.
 // shelter: storms ask that much less (9: nothing). fog: lamps may stand in the fog. face: lamps may face the other player's. ferry: once a night a boat may move one square. dock: room for more on the dock.
 // At the end: per [kind, points], full: points for each full street, plain: for each building without a power, all: for having all five kinds, most [kind, points]: for having more of them than the other player,
 // left [good, points]: for each one left ('*': for every 3 goods left), pair [kind, kind, points]: for each pair of the two.
@@ -227,7 +227,7 @@ function ferryWhy(S,w,a){ const p=S.P[w]; if(!p.boats.some(b=>b.q===a.a&&!b.u)) 
 function houseWhy(S,p,id,r){ if(r==='x') return ''; if(r==='s') return p.dock.length<dockOf(p)?'':'Your dock is full'; if(!okRow(S,p,r)) return 'Choose a street with a free plot'; return covers(p,costOf(p,id))?'':'You can’t pay for it'; }
 
 function build(S,w,id,r){ const p=S.P[w], c=costOf(p,id), H=HOUSES[id]; lose(S,w,c,id); const old=powers(p); p.isle[r].push(id); S.fx.push({k:'build',w,id,r,i:p.isle[r].length-1}); log(S,w,`builds the ${H.name} for ${words(c)}.`);
-  if(H.pw&&H.pw.now) gain(S,w,H.pw.now,id); for(const [src,pw] of old){ if(pw.built&&pw.built[0]===id[0]) gain(S,w,pw.built[1],src); if(pw.row&&pw.row[0]===r) gain(S,w,pw.row[1],src); }
+  if(H.pw&&H.pw.now) gain(S,w,H.pw.now,id); for(const [src,pw] of old){ if(pw.built&&pw.built[0]===id[0]) gain(S,w,pw.built[1],src); if(pw.row&&Math.min(pw.row[0],plots(S).length-1)===r) gain(S,w,pw.row[1],src); }
   if(p.isle[r].length===plots(S)[r]){ const b=street(S,p,r); S.fx.push({k:'street',w,r,n:b}); if(b) log(S,w,`fills a street: ${pl(b,'point')} at the end.`); } }
 function putHouse(S,w,id,r){ const p=S.P[w]; if(r==='s'){ p.dock.push(id); S.fx.push({k:'dock',w,id}); log(S,w,`puts the ${HOUSES[id].name} on the dock.`); } else if(r==='x'){ S.outH.push(id); S.fx.push({k:'away',w,id}); } else build(S,w,id,r); }
 function takeGoods(S,w,i,ch,src){ const s=fill(DRIFT[i],ch), p=S.P[w]; S.outG.push(i); gain(S,w,s,src); for(const [id,pw] of powers(p)) if(pw.catch&&s.includes(pw.catch[0])) gain(S,w,pw.catch[1],id); }
