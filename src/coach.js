@@ -16,7 +16,7 @@ const short = (...l) => l.find(t=>t.length<=34)||l[l.length-1];
 const it = s => s.length>1?'them':'it';
 // a corner is named after the first place next to it: both beams start at the same water square
 const nextTo = c => [...Array(12).keys()].find(p=>E.beam({p})[0]===E.beam({p:c})[0]);
-// what lies on a square: 'the Blue House', '2 wood', '2 goods of your choice'
+// what lies on a square: 'the Family House', '2 wood', '2 goods of your choice'
 const card = g => { const s=DRIFT[g], n=E.asks(s), r=s.replace(/\?/g,''); return [r?words(r):'',n?n>1?`${n} goods of your choice`:'1 wood, glass or coral':''].filter(Boolean).join(' and '); };
 const what = (S,q) => { const x=S.water[q]; return x.h?the(x.h):card(x.g); };
 
@@ -72,7 +72,7 @@ function use(C,S,w,s,story,give,all){ const p=S.P[w], q=plus(p,all||s,give), own
   if(g0&&p[g0]<2&&!C.last) return {k:'few',g:g0,n:p[g0]}; if(c) return {k:'storm',n,t:c.t}; return {k:C.last?'tie':g0?'later':'tower'}; }
 const stock = p => words(['w','g','c','p'].map(g=>g.repeat(p[g])).join(''));
 const where = u => u.dock?' on your dock':'';
-// the same as words that go on after 'and': 'with it you can pay for the Blue House'
+// the same as words that go on after 'and': 'with it you can pay for the Family House'
 function useWords(S,w,u,s){ const p=S.P[w], g=[...s].filter(x=>x!=='s').join(''); switch(u&&u.k){ case 'pay': return `${u.gift?'after that':'with '+it(g)} you can pay for ${the(u.id)}${where(u)}`; case 'part': return `after that you still need ${words(u.left)} for ${the(u.id)}${where(u)}`; case 'sell': return `after that you can sell ${words(sort(u.n))} for ${pl(u.to,'point')}${stands(S,p,'sell')?'':` with a lamp at the ${PLACES.sell.name}`}`;
     case 'toward': return u.left?`after that you still need ${words(u.left)} for ${the(u.id)}${u.dock?' on your dock':' in the bay'}`:`${u.gift?'after that':'with '+it(g)} you have the goods for ${the(u.id)}${u.dock?' on your dock':' in the bay'}`; case 'few': return u.n?`you have only 1 ${GOODS[u.g]} now`:`you have no ${GOODS[u.g]} now`; case 'storm': return `the storm ${when(S,u.n)} costs ${u.t}`; case 'tie': return 'if you both have the same number of points, more goods win';
     case 'tower': return `every ${KINDS.t} costs at least 1 pearl`; case 'later': return `you can use ${it(g)} for a building on a later night`; default: return ''; } }

@@ -50,7 +50,7 @@ const DRIFT = ['ww','ww','gg','gg','cc','cc','wg','wg','gc','gc','cw','cw','wgc'
 // At the end: per [kind, points], full: points for each full street, plain: for each building without a power, all: for having all five kinds, most [kind, points]: for having more of them than the other player,
 // left [good, points]: for each one left ('*': for every 3 goods left), pair [kind, kind, points]: for each pair of the two.
 const HOUSES = {
-  h0:['Fisher’s Cottage','ww',1,{now:'g'}],            h1:['Blue House','wwg',2],
+  h0:['Fisher’s Cottage','ww',1,{now:'g'}],            h1:['Family House','wwg',2],
   h2:['Boarding House','wwc',1,{built:['h','ww']}],      h3:['Captain’s House','wwwgc',3],
   h4:['Carpenter’s House','wwg',1,{cheap:['h','w']}],   h5:['Stone House','ww',1,{shelter:1}],
   h6:['Long House','wwwgc',1,{per:['h',1]}],            h7:['Village Hall','wwgp',1,{full:1}],

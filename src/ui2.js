@@ -152,7 +152,7 @@ const ferryText=(s,p)=>`<p>${s.a==null?'Tap the boat you want to move.':s.b==nul
 function useChips(w){ const p=V.P[w], l=[]; for(const x of p.lamps) if(!x.u&&x.p<12){ const k=V.lay[x.p]; l.push(`<button class="uc" data-act="use" data-p="${x.p}">${ic(PI[k])}<span>${esc(PLACES[k].name)}</span></button>`); } for(const b of p.boats) if(!b.u){ const x=V.water[b.q]; l.push(`<button class="uc bt" data-act="use" data-q="${b.q}">${ic('boat')}<span>${x.h?esc(HOUSES[x.h].name):gi(DRIFT[x.g])}</span></button>`); }
   if(!G.lesson&&E.ferryLeft(p)>0&&p.boats.some(b=>!b.u)) l.push(`<button class="uc" data-act="power">${ic('ferry')}<span>Move a boat</span></button>`); return `<div class="ucs">${l.join('')}</div>`; }
 // what happened since this player last did something
-function recap(){ const l=V.log||[], me=mine(V); let i=l.length-1; while(i>=0&&!(l[i].w===me)) i--; const r=l.slice(Math.max(0,i+1,l.length-6)); return r.length?`<div class="rc">${r.map(x=>`<p>${logText(x)}</p>`).join('')}</div>`:''; }
+function recap(){ if(G.lesson) return ''; const l=V.log||[], me=mine(V); let i=l.length-1; while(i>=0&&!(l[i].w===me)) i--; const r=l.slice(Math.max(0,i+1,l.length-6)); return r.length?`<div class="rc">${r.map(x=>`<p>${logText(x)}</p>`).join('')}</div>`:''; }
 const logText=l=>`${l.w?lampIc(l.w)+' ':''}${l.w?`${who(l.w,1)} ${isMe(l.w)?youSay(l.t):esc(l.t)}`:esc(l.t)}`;
 // the log says 'takes a shelter.' of everyone; to the player themselves it's 'take a shelter.'
 const youSay=t=>esc(t).replace(/^(\w+)/,v=>({has:'have',goes:'go',pays:'pay',plays:'play',reaches:'reach',finishes:'finish',uses:'use',loses:'lose',takes:'take',gives:'give'}[v]||v.replace(/s$/,'')));

@@ -45,7 +45,12 @@ def t_cross(b):        # a take-back that meets a move: the move stands, and onl
 def t_book(b):         # the logbook counts each game once, and taking one back takes out only that one
     a = Dev(b, 'Ann'); g = []
     for _ in range(3): solo(a); g.append(a.ev('X.G.gid')); play([a]); a.wait(FIN); a.tap('.fin [data-act=home]')
-    n = lambda: a.p.evaluate("Object.keys(JSON.parse(localStorage.getItem('crosslight.book'))).length"); check('three in the book', n() == 3, n()); a.tap(f'.sv [data-act=gopen][data-g="{g[0]}"]'); a.wait('X.G&&!X.playing'); a.tap('#acts [data-act=undo]'); a.wait('!X.S.over'); check('undo takes out only its own', n() == 2, n()); play([a]); a.wait(FIN); check('and it counts again', n() == 3, n())
+    n = lambda: a.p.evaluate("Object.keys(JSON.parse(localStorage.getItem('crosslight.book'))).length"); check('three in the book', n() == 3, n()); 
+    for q in g:       # one whose last turn turned no card over, or Undo is rightly refused
+        a.tap(f'.sv [data-act=gopen][data-g="{q}"]'); a.wait('X.G&&!X.playing'); time.sleep(.3)
+        if a.p.evaluate("!document.querySelector('#acts [data-act=undo]').classList.contains('no')&&!document.querySelector('#acts [data-act=undo]').disabled"): break
+        a.tap('[data-act=menu]'); a.tap('[data-act=home]')
+    a.tap('#acts [data-act=undo]'); a.wait('!X.S.over'); check('undo takes out only its own', n() == 2, n()); play([a]); a.wait(FIN); check('and it counts again', n() == 3, n())
 def t_tabs(b):         # two pages open on one device
     a = Dev(b, 'Ann'); a.tap('[data-act=local]'); a.wait('X.live()'); play([a], 'X.G.moves.length>2'); g1, p1 = a.ev('X.G.gid'), a.p; a.open(); a.ev('X.DO.home()'); a.tap('[data-act=local]'); a.wait('X.live()'); play([a], 'X.G.moves.length>6'); g2, p2 = a.ev('X.G.gid'), a.p
     a.p = p1; a.ev(MOVE); a.wait('!X.playing'); time.sleep(.4); a.p = p2; a.ev('X.DO.home()'); a.tap(f'.sv [data-act=gdel][data-g="{g1}"]'); a.tap('[data-act=confirmok]'); check('deleted here', a.ev(f'!X.games["{g1}"]')); p1.close(); a.p.close(); a.open(); check('the second page’s game is still there', a.ev(f'!!X.games["{g2}"]'), a.ev('Object.keys(X.games)')); check('a game open elsewhere can’t break the list', a.ev('Object.values(X.games).every(g=>g.moves)'))

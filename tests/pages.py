@@ -25,7 +25,7 @@ with sync_playwright() as pw:
         for n in range(3):
             p.evaluate('n=>__CL.DO.lesson({n})', n); p.wait_for_timeout(700)
             for k in range(40):
-                p.wait_for_function('()=>!__CL.playing&&!__CL.G.lesson.go', timeout=20000); snap(f'l{n + 1}-{k:02d}')
+                p.wait_for_function('()=>!__CL.playing&&!__CL.G.lesson.go', timeout=20000); p.wait_for_timeout(700); snap(f'l{n + 1}-{k:02d}')
                 if p.locator('[data-act=lesend]').count(): break
                 p.locator('[data-act=lesnext]').first.click() if p.locator('[data-act=lesnext]').count() else p.evaluate(WANT)
                 p.wait_for_timeout(80)
