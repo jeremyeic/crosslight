@@ -307,7 +307,7 @@ function ahead(S,list){ let X=early(S), n=0; X.early=2; for(const a of list){ if
 // Why the first player can't do this although the order of the moves would allow it: a boat the second player has moved ahead is in the way
 const crossed = (S,X,a) => X&&(a.t==='ferry'||a.t==='place'&&S.lay[a.p]==='ferry')?why(fuse(S,X),a):'';
 // The table as the first player (or somebody watching) sees it: their own turn, with what the second player has done ahead
-const fuse = (S,X) => ({...X,early:0,done:X.done,cur:S.cur,ph:S.ph,ask:S.ask,goals:S.goals,deckG:S.deckG,deckH:S.deckH,outG:S.outG,outH:S.outH,rnd:S.rnd,bell:S.bell||X.bell,v:S.v,by:S.by,shown:S.shown,fx:S.fx});
+const fuse = (S,X) => ({...X,early:0,done:X.done,cur:S.cur,ph:S.ph,ask:S.ask,goals:S.goals,soon:X.goals,deckG:S.deckG,deckH:S.deckH,outG:S.outG,outH:S.outH,rnd:S.rnd,bell:S.bell||X.bell,v:S.v,by:S.by,shown:S.shown,fx:S.fx});
 
 // ---------- the end of a night ----------
 function dawn(S){
