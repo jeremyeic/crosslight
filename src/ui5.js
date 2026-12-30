@@ -112,6 +112,7 @@ window.__CL={get G(){ return G; },get S(){ return S; },get V(){ return V; },get 
 try{ SX.init(); sxSet(); }catch(_){} setView(prefs.view);
 REPORT.setup({game:'crosslight',name:()=>myName,state:()=>({prefs,view:viewKind,screen:ui.home?'home':ui.sheet?ui.sheet.k:ui.over?'points':ui.isle?'island '+ui.isle.w:'game',choosing:ui.sel,looking:ui.info,playing,game:G?{...G,hash:S?P.stateHash(S):null}:null})});
 { const e=document.createElement('div'); e.style.cssText='position:fixed;inset:0;pointer-events:none;visibility:hidden'; document.body.appendChild(e); if(window.ResizeObserver) new ResizeObserver(()=>{ const k=e.clientWidth+'x'+e.clientHeight; if(k!==sizeK){ const first=!sizeK; sizeK=k; if(!first) relayout(); } }).observe(e); }
+document.addEventListener('toggle',()=>fillThumbs(),true);      // the guide's folded lists draw their pictures when they're opened
 addEventListener('resize',relayout); addEventListener('sbox',relayout); addEventListener('orientationchange',()=>setTimeout(relayout,250)); document.addEventListener('visibilitychange',()=>{ WD.pause(document.hidden); SX.pause(document.hidden); });
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ if(V&&!ui.home) fitScene(); });
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!NEAR.on) navigator.serviceWorker.register('sw.js').catch(()=>{});

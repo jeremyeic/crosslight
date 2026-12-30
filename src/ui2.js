@@ -79,7 +79,7 @@ function drawSay(){ if(!V||ui.home) return; const l=$('#say'), les=G.lesson&&!V.
 
 // ---------- cards ----------
 const thumb=(k,id,c='')=>`<i class="th ${c}" data-k="${k}" data-id="${id}"></i>`;
-function fillThumbs(){ document.querySelectorAll('.th:not(.ok)').forEach(e=>{ let c=null; const n=Math.round(e.clientWidth)||56; try{ c=WD.thumb(e.dataset.k,e.dataset.id,n); }catch(_){} if(!c) return; const d=document.createElement('canvas'); d.width=c.width; d.height=c.height; try{ d.getContext('2d').drawImage(c,0,0); }catch(_){ return; } e.replaceChildren(d); e.classList.add('ok'); }); }
+function fillThumbs(){ document.querySelectorAll('.th:not(.ok)').forEach(e=>{ if(!e.clientWidth) return; let c=null; const n=Math.round(e.clientWidth)||56; try{ c=WD.thumb(e.dataset.k,e.dataset.id,n); }catch(_){} if(!c) return; const d=document.createElement('canvas'); d.width=c.width; d.height=c.height; try{ d.getContext('2d').drawImage(c,0,0); }catch(_){ return; } e.replaceChildren(d); e.classList.add('ok'); }); }
 const freshThumb=(k,id)=>{ document.querySelectorAll('.th.ok').forEach(e=>{ if(k==null||e.dataset.k===k&&e.dataset.id===String(id)) e.classList.remove('ok'); }); fillThumbs(); };
 // the cost as small pictures: what a power takes off is crossed out, what this player doesn't have is marked
 function costHTML(id,w){ const full=HOUSES[id].cost, c=w?E.costOf(V.P[w],id):full, p=w&&V.P[w], left=E.tally(c), used={}; return `<span class="cs">${[...full].map(x=>{ if(!left[x]) return `<i class="cut">${ic(GI[x])}</i>`; left[x]--; used[x]=(used[x]||0)+1; return `<i class="${p&&used[x]>p[x]?'no':''}">${ic(GI[x])}</i>`; }).join('')}</span>`; }
