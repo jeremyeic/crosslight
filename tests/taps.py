@@ -48,6 +48,8 @@ def game(b, size, flat, x, touch, seed):
         raise AssertionError(f'no place on the screen for {k}{i}')
     def touch_spot(k, i):
         q = spot(k, i); on = pg.evaluate('([x,y])=>{const e=document.elementFromPoint(x,y);return e&&e.id}', q)
+        if on != 'view' and ev('X.ui.toastQ.length'):      # a short message lies there: a tap closes it
+            H.tap(*q); time.sleep(.15); used['message'] = 1; q = spot(k, i); on = pg.evaluate('([x,y])=>{const e=document.elementFromPoint(x,y);return e&&e.id}', q)
         if on != 'view': raise AssertionError(f'{k}{i} lies under something: {on} at {q}')
         H.tap(*q); time.sleep(.05)
     def goods(act, s):

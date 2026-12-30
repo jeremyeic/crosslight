@@ -22,7 +22,7 @@ let layK='';
 function renderLayer(){
   let b=''; if(S&&!ui.home){ if(isNet()&&(!G.known||!G.mySeat&&!isTable())) b=ui.sheet&&ui.sheet.k==='seat'?'':joinHTML(); else if(ui.over&&S.over&&V===S&&!G.lesson) b=overHTML(); }
   put('lbase',b); const s=ui.sheet, h=s?sheetHTML(s):''; if(last.lsheet!==h){ const o=$('#lsheet .sheet'), top=o&&layK===(s&&s.k)?o.scrollTop:0; put('lsheet',h); const n=$('#lsheet .sheet'); if(n) n.scrollTop=top; $('#lsheet').classList.toggle('still',!!top||layK===(s&&s.k)); fillThumbs(); } layK=s?s.k:'';
-  const t=ui.toastQ[0], v=ui.invite; put('ltoast',v&&!ui.home?`<div class="toast"><div><b>Play again?</b>${esc(v.name)} has started a new game.</div>${btn('invno','Not now')}${btn('invjoin','Join it','','main')}</div>`:t?`<div class="toast"><div><b>${t.t}</b>${t.p}</div><button class="ib" data-act="toastok" aria-label="OK">${ic('x')}</button></div>`:'');
+  const t=ui.toastQ[0], v=ui.invite; put('ltoast',v&&!ui.home?`<div class="toast"><div><b>Play again?</b>${esc(v.name)} has started a new game.</div>${btn('invno','Not now')}${btn('invjoin','Join it','','main')}</div>`:t?`<div class="toast" data-act="toastok"><div><b>${t.t}</b>${t.p}</div><button class="ib" aria-label="OK">${ic('x')}</button></div>`:'');
   lessonRing(); }
 const mid=(t,p,x='')=>`<div class="scrim mid"><div class="sheet"><h2>${t}</h2><p>${p}</p>${x}<div class="stack">${btn('joincancel','Cancel')}</div></div></div>`;
 function joinHTML(){ const K=LOOK[G.gid], near=NEAR.has(G.gid), st=`<p id="netst">${netLine()}</p>`;
