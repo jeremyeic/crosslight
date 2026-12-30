@@ -48,7 +48,7 @@ def t_book(b):         # the logbook counts each game once, and taking one back 
     n = lambda: a.p.evaluate("Object.keys(JSON.parse(localStorage.getItem('crosslight.book'))).length"); check('three in the book', n() == 3, n()); 
     for q in g:       # one whose last turn turned no card over, or Undo is rightly refused
         a.tap(f'.sv [data-act=gopen][data-g="{q}"]'); a.wait('X.G&&!X.playing'); time.sleep(.3)
-        if a.p.evaluate("!document.querySelector('#acts [data-act=undo]').classList.contains('no')&&!document.querySelector('#acts [data-act=undo]').disabled"): break
+        if a.p.evaluate("!document.querySelector('#acts [data-act=undo]').classList.contains('off')&&!document.querySelector('#acts [data-act=undo]').disabled"): break
         a.tap('[data-act=menu]'); a.tap('[data-act=home]')
     a.tap('#acts [data-act=undo]'); a.wait('!X.S.over'); check('undo takes out only its own', n() == 2, n()); play([a]); a.wait(FIN); check('and it counts again', n() == 3, n())
 def t_tabs(b):         # two pages open on one device
