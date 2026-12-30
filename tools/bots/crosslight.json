@@ -7,7 +7,7 @@
   "hostSetup": null,
   "afterAllJoined": null,
   "joined": "NET.gid && NEAR.has(NET.gid) && NET.status === 'online' && window.__CL.G && !!window.__CL.G.mySeat",
-  "rematch": {"host": ["[data-act=menu]", "[data-act=askagain]"], "guest": ["[data-act=invjoin]"]},
+  "rematch": {"host": ["[data-act=menu]", "[data-act=askagain]"], "hostMid": ["[data-act=menu]", "[data-act=askagain]", "[data-act=confirmok]"], "guest": ["[data-act=invjoin]"]},
   "upgrade": {"local": ["[data-act=local]"], "host": ["[data-act=menu]", "[data-act=upgrade]", "[data-act=upgo]"], "guest": ["[data-act=seatpick][data-s=B]"]},
   "settled": "!window.__CL.playing",
   "table": true
