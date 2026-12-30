@@ -156,7 +156,7 @@ function recap(){ const l=V.log||[], me=mine(V); let i=l.length-1; while(i>=0&&!
 const logText=l=>`${l.w?lampIc(l.w)+' ':''}${l.w?`${who(l.w,1)} ${isMe(l.w)?youSay(l.t):esc(l.t)}`:esc(l.t)}`;
 // the log says 'takes a shelter.' of everyone; to the player themselves it's 'take a shelter.'
 const youSay=t=>esc(t).replace(/^(\w+)/,v=>({has:'have',goes:'go',pays:'pay',plays:'play',reaches:'reach',finishes:'finish',uses:'use',loses:'lose',takes:'take',gives:'give'}[v]||v.replace(/s$/,'')));
-function idleHTML(){ const w=mine(V), me=live(); if(V.over) return `<div class="i2">${['A','B'].map(x=>`<div><h5>${lampIc(x)} ${nm(x)}: ${V.over[x].sum}</h5>${isleHTML(x)}</div>`).join('')}</div>`;
+function idleHTML(){ const w=mine(V), me=live()||mineShown(); if(V.over) return `<div class="i2">${['A','B'].map(x=>`<div><h5>${lampIc(x)} ${nm(x)}: ${V.over[x].sum}</h5>${isleHTML(x)}</div>`).join('')}</div>`;
   const map=`<button class="i2 lk" data-act="plate" data-w="${w}" aria-label="Look at ${isMe(w)?'your':nm(w)+'’s'} island">${isleHTML(w)}</button>`, side=`${dockHTML(w)}`;
   if(!me) return (recap()||'')+`<div class="i3">${map}${side}</div>`;
   if(V.ph==='take'&&!V.ask) return `${!lesTalk()&&E.open(V.P[w])?`<small class="lb">Still to use, in any order</small>${useChips(w)}`:''}<div class="i3">${map}${side}</div>`;
@@ -166,7 +166,7 @@ function tipsHTML(){ const h=ui.hint&&ui.hint.s===S?ui.hint.list:null; return he
 // an idea only points: the player does it
 const tipDo=a=>a.t==='end'?'To do it, tap End your turn.':['lamp','boat','place','take'].includes(a.t)?'It glows in the bay. To do it, tap it there.':'To do it, choose it here.';
 function infoHTML(){
-  if(!G.known) return ''; if(ui.isle&&!ui.isle.auto) return isleInfo(ui.isle.w); if(playing) return idleBusy(); const i=ui.info; if(i) switch(i.k){ case 'place': return placeInfo(i.p); case 'water': return waterInfo(i.q); case 'house': return head(ic(KI[i.id[0]]),esc(HOUSES[i.id].name))+houseHTML(i.id,mine(V))+linesHTML(deep('house',V,i.id)); case 'goal': return goalInfo(i.i); }
+  if(!G.known) return ''; if(ui.isle&&!ui.isle.auto) return isleInfo(ui.isle.w); if(playing) return mineShown()&&V.ph==='take'&&!V.ask?idleHTML():idleBusy(); const i=ui.info; if(i) switch(i.k){ case 'place': return placeInfo(i.p); case 'water': return waterInfo(i.q); case 'house': return head(ic(KI[i.id[0]]),esc(HOUSES[i.id].name))+houseHTML(i.id,mine(V))+linesHTML(deep('house',V,i.id)); case 'goal': return goalInfo(i.i); }
   if(ui.tips) return tipsHTML(); if(ui.sel) return selHTML(); return idleHTML(); }
 const idleBusy=()=>{ const w=mine(V), l=(V.log||[]).slice(-4); return `<div class="i3"><span class="i2">${isleHTML(w)}</span>${dockHTML(w)}</div>${l.length?`<div class="rc">${l.map(x=>`<p>${logText(x)}</p>`).join('')}</div>`:''}`; };
 const goodsBtn=s=>`<span>${gi(s)}</span>`;
@@ -174,7 +174,7 @@ const goodsBtn=s=>`<span>${gi(s)}</span>`;
 // a step of a lesson that is only to be read: nothing to press but Next
 const lesTalk=()=>{ if(!G.lesson||playing) return false; const s=lstep(); return !!s&&!s.want; };
 function mainBtn(){ if(lesTalk()) return ''; const s=ui.sel, off=t=>btn('go',t,'','main off'), w=mine(V);
-  if(V.over) return isTable()?btn('home','Home','','main'):btn('showover','Show the points','','main'); if(!live()) return btn('noop',watching()?'The other device is playing':'Not your turn','','main off','disabled');
+  if(V.over) return isTable()?btn('home','Home','','main'):btn('showover','Show the points','','main'); if(!live()) return btn('noop',watching()?'The other device is playing':mineShown()?'…':'Not your turn','','main off','disabled');
   if(!s) return V.ph==='lamp'?off('Choose a place'):V.ph==='boat'?off('Choose a square'):btn('endturn','End your turn','',E.open(V.P[w])?'pl2':'main');
   const a=selAct(), no=!a||E.why(V,a), y=(t,x='')=>no?off(t):btn('go',t,x,'main');
   switch(s.k){ case 'lamp': return y(s.m!=null?'Put lamp and mirror here':'Put the lamp here'); case 'boat': return y('Send a boat here'); case 'end': return btn('go',E.open(V.P[w])?'End it anyway':'End your turn','','main');

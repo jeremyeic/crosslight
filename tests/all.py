@@ -13,7 +13,7 @@ RULES = [
     ('report-block', [PY, '../games-ios/tools/report_copy.py', '--check', 'src/crosslight.src.html'])]
 if os.path.exists(R + '/tests/coach_test.js'): RULES.insert(9, ('coach', js('coach_test.js', '', 'words.js', 'ai.js', 'coach.js')))
 PAGES = [(f'{f}{"-" + "-".join(a) if a else ""}', [PY, f'tests/{f}.py', *a]) for f, *a in (
-    ['e2e'], ['edges'], ['keys'], ['appside'], ['screens'], ['grow'], ['pages'],
+    ['e2e'], ['edges'], ['keys'], ['quick'], ['appside'], ['screens'], ['grow'], ['pages'],
     ['taps', 'phone-flat'], ['taps', 'small-flat-all'], ['taps', 'land'], ['taps', 'duo'], ['taps', 'ipad-all'], ['taps', 'phone-wk'], ['sfx_check'], ['world_shots'], ['models_shots'])]
 def main():
     want = sys.argv[1:]; T = [(k, n, c) for k, l in (('rules', RULES), ('pages', PAGES)) for n, c in l]

@@ -71,10 +71,10 @@ function seeIsle(w){ if(ui.isle&&ui.isle.w===w&&!ui.isle.auto){ ui.isle=null; sn
 // ---------- fingers, mouse and keys ----------
 // A finger that slides along the shore shows the beam of every place it passes; lifting it leaves the last one chosen
 let drag=null, noClick=false; const inGame=()=>V&&!ui.home&&!ui.sheet&&!(ui.over&&V.over)&&!playing;
-document.addEventListener('pointerdown',e=>{ noClick=false; SX.unlock(); if(drag||e.button>0||!inGame()||e.target.id!=='view') return; drag={x:e.clientX,y:e.clientY,p:e.pointerId,h:WD.hit(e.clientX,e.clientY)}; });
+document.addEventListener('pointerdown',e=>{ noClick=false; SX.unlock(); if(drag||e.button>0||e.target.id!=='view') return; if(!inGame()){ if(!ui.sheet&&!ui.isle&&mineShown()) drag={x:e.clientX,y:e.clientY,p:e.pointerId,late:true,off:true}; return; } drag={x:e.clientX,y:e.clientY,p:e.pointerId,h:WD.hit(e.clientX,e.clientY)}; });
 document.addEventListener('pointermove',e=>{ if(!drag){ if(e.pointerType==='mouse'&&!e.buttons&&inGame()) hover(e); return; } const d=drag; if(e.pointerId!==d.p||!inGame()) return; if(e.pointerType==='mouse'&&!e.buttons){ drag=null; return; } if(!d.on&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<12) return;
   if(!d.on&&!(live()&&V.ph==='lamp'&&d.h&&d.h.k==='place'&&!(ui.sel&&ui.sel.mir))){ d.off=true; return; } d.on=true; const h=WD.hit(e.clientX,e.clientY); if(!h||h.k!=='place'||d.at===h.p) return; if(E.lampWhy(V,V.cur,{p:h.p})) return; d.at=h.p; if(ui.sel&&ui.sel.k==='lamp'&&ui.sel.p===h.p) return; snd('tap',{w:V.cur}); pick({k:'lamp',w:V.cur,p:h.p}); });
-function drop(e){ const d=drag; if(!d||e.pointerId!==d.p) return; drag=null; if(e.type!=='pointerup'||d.on||!inGame()) return; if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>24) return; tapSpot(d.h); }
+function drop(e){ const d=drag; if(!d||e.pointerId!==d.p) return; drag=null; if(e.type!=='pointerup'||d.on||Math.hypot(e.clientX-d.x,e.clientY-d.y)>24) return; const go_=()=>{ if(inGame()) tapSpot(d.late?WD.hit(d.x,d.y):d.h); }; if(!d.late||!hasten(go_)) go_(); }
 document.addEventListener('pointerup',drop); document.addEventListener('pointercancel',drop);
 let hovK=''; function hover(e){ const h=e.target.id==='view'?WD.hit(e.clientX,e.clientY):null, k=JSON.stringify(h); if(k===hovK) return; hovK=k; $('#view').style.cursor=h?'pointer':''; showGhost(h); }
 let touchT=0; document.addEventListener('touchend',e=>{ const n=Date.now(); if(n-touchT<320&&!e.target.closest('input,button,select,a')) e.preventDefault(); touchT=n; },{passive:false});

@@ -75,6 +75,9 @@ let hurry=false, naps=[];
 const wait = ms => hurry?Promise.resolve():new Promise(r=>{ const f=()=>{ clearTimeout(t); naps=naps.filter(x=>x!==f); r(); }, t=setTimeout(f,ms*(prefs.fast?.5:1)); naps.push(f); });
 const theirs = () => !!(G&&V&&!G.lesson&&!isTable()&&!shared()&&(playing?ui.act&&!isMe(ui.act):!V.over&&G.ai&&V.cur===G.ai.seat));      // the other one's turn is being shown
 function skip(){ if(!theirs()) return; hurry=true; try{ WD.rush(); }catch(_){} naps.slice().forEach(f=>f()); }
+// While your own move is acted out and it's your turn again after it, a tap isn't lost: the rest goes by at once, then the tap counts
+const mineShown = () => playing&&!theirs()&&!Q.length&&!!ui.act&&!!S&&!S.over&&S.cur===ui.act&&canAct();
+function hasten(then){ if(!mineShown()) return false; const g=G, s=S; hurry=true; try{ WD.rush(); }catch(_){} naps.slice().forEach(f=>f()); let n=0; const f=()=>{ if(G!==g||S!==s||ui.home) return; if(playing){ if(n++<60) setTimeout(f,0); } else then(); }; setTimeout(f,0); return true; }
 // Moves that arrive while nobody looks at the page wait until somebody does, so none is missed
 const seen = () => document.hidden?new Promise(r=>{ const f=()=>{ if(document.hidden) return; document.removeEventListener('visibilitychange',f); r(); }; document.addEventListener('visibilitychange',f); }):Promise.resolve();
 const GSND={w:'wood',g:'glass',c:'coral',p:'pearl'};
