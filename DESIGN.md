@@ -82,10 +82,18 @@ Nothing is secret but the order of the two card piles. Used goods cards and thro
 
 ## Look
 A small bay at night, as if you leaned over a beautiful handmade miniature that is alive: dark clear water with slow swell and moon glitter, warm lit windows, thick soft fog that really creeps, and above all
-**beams of light you can almost touch**: volumetric, dusty, with bright pools where two cross. Every night has its own light: **dusk** while lamps are being placed (violet and rose sky, lamps come on one by one),
+**beams of light you can follow at a glance** from the lamp to the far edge. Every night has its own light: **dusk** while lamps are being placed (violet and rose sky, lamps come on one by one),
 **deep night** when the last lamp is lit and the boats row out, **dawn** while things are taken (gold and pink, mist on the water). Storm: rain, wind, lightning far off. The game's end: full sunrise over both islands with everything lit.
 As the game goes on the two islands grow into small harbour towns.
 Clear before pretty. At a glance: every place, every water square, whose lamp and whose beam, what floats where. It must never be too dark to read on a phone in daylight.
+
+**Clear and calm** (rebuilt after a player's report on an unfolded iPhone Duo held upright: "Beams are too hard to see, also things are too cluttered"). These hold in the bay and in Simple view:
+- A beam is a band of real colour with sharp edges and a soft shine just outside it. Amber: one broad band. Violet: two rails. Never a pale haze. `world_check.py colour` measures how far a beam's colour is from the water and from the other beam, in every mood.
+- Beams that run across keep to the upper half of their squares, labels lie in the lower half. Behind a label, a beam that runs up or down goes on as two shining sides of that label.
+- A crossing is one small sign, round for Amber and square for Violet: dark with a boat (a boat goes here), full of colour (the boat is waiting), dim with a tick (it has taken its goods).
+- A used lamp is dark and its beam much weaker, for both players, because both are at work at the same time.
+- Each thing is shown once. Goods and buildings on the water are labels, not also models. Few trees, no small props, still dark water under the beams.
+
 Players: **A** amber `#ffb43a` (lamp: a round lantern), **B** violet `#a98bff` (lamp: a tall, square lantern). Told apart by shape as well as colour.
 Goods, by shape and colour: wood `#d9914e` (a plank bundle or log), glass `#4fd6c0` (a shard with facets), coral `#ff6f7d` (a branching twig), pearl `#f4f0ff` (a ball in a shell), point `#ffd65c` (a four-pointed star).
 Kinds: Home `#ec6b4c` (a pitched red roof), Ship `#3f95e8` (a two-master), Workshop `#b98a5a` (an anvil or a saw-tooth roof with chimney), Garden `#55b85f` (a leaf), Tower `#efe9da` (a tower with stripes).
@@ -107,6 +115,19 @@ Ink `#0e1a33`, night panel `#13213f`, paper `#fdf6e6`. Type: Young Serif for tit
 | `src/crosslight.src.html`, `build.py` | page, links between devices | `NET`, ... |
 
 Each file is one classic script (no modules, no imports), `const NAME = (() => { ... return {...}; })();`. No network, no libraries but THREE. All scripts share one global scope: no other top-level names.
+
+## Both at once
+Both players use their lamps and boats at the same time, and still the list of moves is what it always was: the first player's whole turn, then the other's. So a saved game, an older copy and a
+newer copy all read the same game.
+- The first player's moves go into the list at once. The second player's wait beside it, in `G.q = {k: which night, r: counts up with every change, m: [moves]}`, and are sent whole, as a line `Q...`. An older copy ignores that line.
+- `E.ahead(S, moves)` works out the second player's moves on the table as it is, `E.fuse` lays both together for the screen. When the first player is done, the waiting moves go into the list, one by one.
+- That is right only because what one player does with lamps and boats can't change what the other may do. `tests/both_test.js` checks it: any mix in time must end exactly like one after the other. The exceptions are found when the boats set out (`S.apart`),
+  and then they take turns, first player first: `'boats'` (both can move a boat, so both could want the same square) and `'pile'` (the second player would draw from a pile that may be too small). If a player wins the power to move boats in the middle of
+  a night, squares the other has used or moved to are closed (`E.crossed`), and new boat moves of the second player wait until the first is done.
+- Goals: while the first player is still busy, the second gets the points that are sure (2). The rest comes when the first is done and hasn't reached that goal.
+- Take-back: each only their own last move. Being done can be taken back until the other one's moves are in the list.
+- If the second player's device is away when the first is done, the first player's device puts the waiting moves into the list after 2.6 s, but only if the second was done. A table device does it in any case.
+- In turns as before: one device for both, playing by sound, and the lessons.
 
 ## Numbers for places and squares
 Water squares 0..8, row by row from the top left. Places 0..11, clockwise from the top left: 0 1 2 along the top (left to right), 3 4 5 down the right side, 6 7 8 along the bottom (right to left), 9 10 11 up the left side.

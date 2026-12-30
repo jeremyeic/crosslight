@@ -65,3 +65,4 @@ input{width:100%;min-height:48px;border-radius:13px;border:2px solid #cfc3a5;bac
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* both at once: what the other player has just done goes by in the night bar, and a tick when they are done */
 .nt_{position:absolute;inset:0;z-index:3;display:flex;align-items:center;gap:7px;padding:0 12px;border-radius:11px;background:#13213f;font-weight:650;font-size:13.5px;white-space:nowrap;overflow:hidden;animation:nt .22s ease-out}.nt_>span{overflow:hidden;text-overflow:ellipsis}.nt_.A{box-shadow:inset 3px 0 0 var(--A)}.nt_.B{box-shadow:inset 3px 0 0 var(--B)}@keyframes nt{from{opacity:0;transform:translateY(-4px)}}.dn_{display:inline-flex;align-items:center;gap:2px;font-style:normal;font-weight:700;font-size:11.5px;color:#9fe3b0}.dn_ .ic{width:12px;height:12px}@media (prefers-reduced-motion:reduce){.nt_{animation:none}}
+#acts .btn.main small{color:inherit;opacity:.88}

@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Crosslight">
-<meta name="build" content="20261230-1451-c59b4361">
+<meta name="build" content="20261230-1454-02e422d7">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -86,6 +86,7 @@ input{width:100%;min-height:48px;border-radius:13px;border:2px solid #cfc3a5;bac
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* both at once: what the other player has just done goes by in the night bar, and a tick when they are done */
 .nt_{position:absolute;inset:0;z-index:3;display:flex;align-items:center;gap:7px;padding:0 12px;border-radius:11px;background:#13213f;font-weight:650;font-size:13.5px;white-space:nowrap;overflow:hidden;animation:nt .22s ease-out}.nt_>span{overflow:hidden;text-overflow:ellipsis}.nt_.A{box-shadow:inset 3px 0 0 var(--A)}.nt_.B{box-shadow:inset 3px 0 0 var(--B)}@keyframes nt{from{opacity:0;transform:translateY(-4px)}}.dn_{display:inline-flex;align-items:center;gap:2px;font-style:normal;font-weight:700;font-size:11.5px;color:#9fe3b0}.dn_ .ic{width:12px;height:12px}@media (prefers-reduced-motion:reduce){.nt_{animation:none}}
+#acts .btn.main small{color:inherit;opacity:.88}
 
 </style>
 </head>
@@ -4835,11 +4836,14 @@ const goodsBtn=s=>`<span>${gi(s)}</span>`;
 // what the big button says and whether it works now
 // a step of a lesson that is only to be read: nothing to press but Next
 const lesTalk=()=>{ if(!G.lesson||playing) return false; const s=lstep(); return !!s&&!s.want; };
+// While you read about something else, the button also says what it is for: "here" and "Build it" would be about the wrong thing
+function aboutSel(){ const s=ui.sel, i=ui.info; if(!s||!i) return ''; const at=q=>{ const x=V.water[q]; return !x?'':x.h?`the ${esc(HOUSES[x.h].name)}`:x.g!=null?WORDS.card(x.g):''; };
+  if(s.k==='lamp') return i.k==='place'&&i.p===s.p?'':`on ${placeName(V,s.p)}`; if(s.k==='use') return i.k==='place'&&i.p===s.p?'':`at ${placeName(V,s.p)}`; if(s.k==='boat') return i.k==='water'&&i.q===s.q?'':`to ${at(s.q)}`; if(s.k==='take') return i.k==='water'&&i.q===s.q?'':at(s.q); return ''; }
 function mainBtn(){ if(lesTalk()) return ''; const s=ui.sel, off=t=>btn('go',t,'','main off'), w=mine(V);
   if(V.over) return isTable()?btn('home','Home','','main'):btn('showover','Show the points','','main'); if(!live()) return btn('noop',watching()?'The other device is playing':mineShown()?'…':bothNow(V)?'You are done':'Not your turn','','main off','disabled');
   if(!s) return V.ph==='lamp'?off('Choose a place'):V.ph==='boat'?off('Choose a square'):btn('endturn','I’m done','',E.open(V.P[w])?'pl2':'main');
-  const a=selAct(), no=!a||E.why(V,a), y=(t,x='')=>no?off(t):btn('go',t,x,'main');
-  switch(s.k){ case 'lamp': return y(s.m!=null?'Put lamp and mirror here':'Put the lamp here'); case 'boat': return y('Send a boat here'); case 'end': return btn('go',E.open(V.P[w])?'I’m done anyway':'I’m done','','main');
+  const a=selAct(), no=!a||E.why(V,a), of=aboutSel(), y=(t,x='')=>no?off(t):btn('go',t,x||of,'main');
+  switch(s.k){ case 'lamp': return y((s.m!=null?'Put lamp and mirror':'Put the lamp')+(of?'':' here')); case 'boat': return y(of?'Send a boat':'Send a boat here'); case 'end': return btn('go',E.open(V.P[w])?'I’m done anyway':'I’m done','','main');
     case 'use': switch(s.key){ case 'wood': case 'glass': case 'coral': return y(`Take 1 ${s.key}`); case 'drift': return y('Turn over the card'); case 'look': return y(`Look at ${RULE.look} buildings`); case 'shelter': return y('Take the shelter'); case 'trade': return y(no?'Choose what you swap':`Swap ${s.give.length>1?s.give.length+' goods':'it'}`); case 'sell': return y(no?'Choose what you sell':`Sell for ${E.pl(RULE.sell[E.worth(s.s)],'point')}`); case 'pearl': return y(E.has(V.P[w],'dive').length?'Take a pearl':s.s?'Swap it for a pearl':'Choose what you give'); case 'bell': return y(s.s?`Take 1 ${E.GOODS[s.s]}, go first`:'Choose what you take'); case 'ferry': return y(s.a==null?'Choose a boat':s.b==null?'Choose a square':'Move the boat');
       case 'build': return !V.P[w].dock.length?off('Nothing to build'):s.r==null?off(E.covers(V.P[w],E.costOf(V.P[w],V.P[w].dock[s.i||0]))?'Choose a street':'You can’t pay for it now'):s.r==='x'?y(s.s?`Throw away, take 1 ${E.GOODS[s.s]}`:'Choose what you take'):y('Build it'); } break;
     case 'power': return y(s.a==null?'Choose a boat':s.b==null?'Choose a square':'Move the boat');
