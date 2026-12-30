@@ -159,9 +159,9 @@ const youSay=t=>esc(t).replace(/^(\w+)/,v=>({has:'have',goes:'go',pays:'pay',pla
 function idleHTML(){ const w=mine(V), me=live()||mineShown(); if(V.over) return `<div class="i2">${['A','B'].map(x=>`<div><h5>${lampIc(x)} ${nm(x)}: ${V.over[x].sum}</h5>${isleHTML(x)}</div>`).join('')}</div>`;
   const map=`<button class="i2 lk" data-act="plate" data-w="${w}" aria-label="Look at ${isMe(w)?'your':nm(w)+'’s'} island">${isleHTML(w)}</button>`, side=`${dockHTML(w)}`;
   if(!me) return (recap()||'')+`<div class="i3">${map}${side}</div>`;
-  if(V.ph==='take'&&!V.ask) return `${!lesTalk()&&E.open(V.P[w])?`<small class="lb">Still to use, in any order</small>${useChips(w)}`:''}<div class="i3">${map}${side}</div>`;
+  if(V.ph==='take'&&!V.ask) return `${!lesTalk()&&E.open(V.P[w])?`<small class="lb">Still to use${G.lesson?'':', in any order'}</small>${useChips(w)}`:''}<div class="i3">${map}${side}</div>`;
   if(V.ph==='boat') return `<p>Two of your beams cross in more squares than you have boats. Tap the squares your boats go to.</p><div class="cx">${E.boatSpots(V,w).map(q=>waterChip(q,w)).join('')}</div>`;
-  return `${lesTalk()?'':'<p class="nt">Tap a place on the shore, or slide your finger along it, to see its beam.</p>'}<div class="i3">${map}${side}</div>`+(V.night>1&&V.P.A.lamps.length+V.P.B.lamps.length<2?recap():''); }
+  return `${G.lesson?'':'<p class="nt">Tap a place on the shore, or slide your finger along it, to see its beam.</p>'}<div class="i3">${map}${side}</div>`+(V.night>1&&V.P.A.lamps.length+V.P.B.lamps.length<2?recap():''); }
 function tipsHTML(){ const h=ui.hint&&ui.hint.s===S?ui.hint.list:null; return head(ic('bulb'),live()?'Ideas':'Ideas are for your turn','uninfo')+(!live()?'<p>Wait for your turn, then tap here again.</p>':!h?'<p>Thinking…</p>':h.map((t,n)=>`<button class="tipb ${ui.tip===n?'on':''}" data-act="tip" data-n="${n}">${ic('bulb')}<span><b>${fmt(t.label)}</b><small>${fmt(t.why)}</small>${ui.tip===n?(t.more||[]).map(m=>`<small>${fmt(m)}</small>`).join('')+'<small class="do">'+tipDo(t.a)+'</small>':''}</span></button>`).join('')||'<p>No ideas here.</p>'); }
 // an idea only points: the player does it
 const tipDo=a=>a.t==='end'?'To do it, tap End your turn.':['lamp','boat','place','take'].includes(a.t)?'It glows in the bay. To do it, tap it there.':'To do it, choose it here.';
@@ -198,7 +198,7 @@ function drawLabels(){ if(!V||ui.home){ put('labels',''); return; } const o=[], 
   for(const w of isles){ V.P[w].isle.forEach((r,j)=>r.forEach((id,i)=>add(`l${w}${j}${i}`,`${star(HOUSES[id].pts)}${at==='bay'?'':`<small>${esc(HOUSES[id].name)}</small>`}`,'hl2'))); V.P[w].dock.forEach((id,i)=>{ if(!i) add('d'+w,`<small>${at==='bay'?'Dock':'Dock: '+esc(HOUSES[id].name)}</small>`,'hl2'); }); }
   put('labels',o.join('')); moveLabels(); }
 const spotOf=s=>s[0]==='w'||s[0]==='m'?{k:'water',q:+s[1]}:s[0]==='p'?{k:'place',p:+s.slice(1)}:s[0]==='d'?{k:'dock',w:s[1]}:{k:'plot',w:s[1],r:+s[2],i:+s[3]};
-function moveLabels(){ if(ui.home||!V) return; for(const e of $('#labels').children){ const s=e.dataset.s, a=WD.at(spotOf(s)); if(!a){ e.style.display='none'; continue; } const f=Math.max(.8,Math.min(1.7,a.s/72)), dy=s[0]==='m'?-.4:s[0]==='w'?.27:s[0]==='p'?.3:.3; e.style.display=''; e.style.setProperty('--f',f.toFixed(2)); e.style.transform=`translate(${(a.x).toFixed(1)}px,${(a.y+a.s*dy).toFixed(1)}px) translate(-50%,-50%)`; } }
+function moveLabels(){ if(ui.home||!V) return; const p0=lookAt()==='bay'&&WD.at({k:'place',p:0}); $('#labels').classList.toggle('tiny',!!p0&&p0.s<43); for(const e of $('#labels').children){ const s=e.dataset.s, a=WD.at(spotOf(s)); if(!a){ e.style.display='none'; continue; } const f=Math.max(.8,Math.min(1.7,a.s/72)), dy=s[0]==='m'?-.4:s[0]==='w'?.27:s[0]==='p'?.3:.3; e.style.display=''; e.style.setProperty('--f',f.toFixed(2)); e.style.transform=`translate(${(a.x).toFixed(1)}px,${(a.y+a.s*dy).toFixed(1)}px) translate(-50%,-50%)`; } }
 
 // ---------- goods fly to the player who gets them, and away when they are paid ----------
 function srcSpot(f){ const s=f.src; if(typeof s==='number') return {k:'water',q:s}; if(s==='moon'){ const m=V.moon[V.night-1]; return m&&{k:'water',q:m.q}; } if(/^\d+@$/.test(s||'')) return {k:'place',p:parseInt(s,10)}; if(HOUSES[s]) for(let r=0;r<V.P[f.w].isle.length;r++){ const i=V.P[f.w].isle[r].lastIndexOf(s); if(i>=0) return {k:'plot',w:f.w,r,i}; } return null; }
@@ -218,7 +218,7 @@ let marksK='[]'; function setMarks(l){ const k=JSON.stringify(l); if(k===marksK)
 const spotFor=a=>!a?null:a.t==='lamp'||a.t==='place'?{k:'place',p:a.p}:a.t==='boat'||a.t==='take'?{k:'water',q:a.q}:a.t==='ferry'?{k:'water',q:a.a}:null;
 function drawMarks(){ if(!V||ui.home) return; const l=[], w=mine(V), s=ui.sel, add=(at,k)=>{ if(at) l.push({at,k}); }, pl_=p=>({k:'place',p}), wa=q=>({k:'water',q}), m=V.moon[V.night-1]; if(m&&!V.over) add(wa(m.q),'moon');
   if(playing||V.over){ setMarks(l); return; } const step=G.lesson&&lstep();
-  if(step&&step.want&&!G.lesson.go){ const t=step.want; (Array.isArray(t.q)?t.q:[t.q]).forEach(q=>add(spotFor({...t,q}),'hint')); } else if(step&&(step.glow||step.shut)){ (step.glow||[]).forEach(g=>add(g,'hint')); (step.shut||[]).forEach(g=>add(g,'no')); }
+  if(step&&step.want&&!G.lesson.go){ const t=step.want; (Array.isArray(t.q)?t.q:[t.q]).forEach(q=>add(spotFor({...t,q}),'hint')); } else if(step&&!G.lesson.go){ (step.glow||[]).forEach(g=>add(g,'hint')); (step.shut||[]).forEach(g=>add(g,'no')); }
   else if(live()){ const p=V.P[w]; if(ui.tips&&ui.tip!=null&&ui.hint&&ui.hint.s===S){ const t=ui.hint.list[ui.tip]; if(t) add(spotFor(t.a),'hint'); }
     else if(V.ph==='lamp'){ if(s&&s.mir) E.beam({p:s.p}).filter(q=>mirrorOK(s,q)).forEach(q=>add(wa(q),s.m===q?'on':'can')); else for(const n of E.lampSpots(V,w)) if(!s||s.p!==n) add(pl_(n),'can'); }
     else if(V.ph==='boat') for(const q of E.boatSpots(V,w)) add(wa(q),s&&s.q===q?'on':'can');
