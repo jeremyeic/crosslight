@@ -3,6 +3,7 @@
 taps.py [size ...]   sizes: phone small land duo ipad desk; add -flat for the simple view, -all for every expansion, -wk for Safari's engine (mouse there). GAMES=1"""
 import functools, http.server, os, random, sys, threading, time
 from playwright.sync_api import sync_playwright
+from offline import offline
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -26,7 +27,7 @@ class Hand:
             x, y = u, v
         time.sleep(.05); s.t('End')
 def game(b, size, flat, x, touch, seed):
-    w, h = SIZES[size]; rnd = random.Random(seed); ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=touch, service_workers='block'); errs = []; used = {}; name = f'{size}{" flat" if flat else ""}{" all" if x else ""}{"" if touch else " mouse"}'
+    w, h = SIZES[size]; rnd = random.Random(seed); ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=touch, service_workers='block'); offline(ctx); errs = []; used = {}; name = f'{size}{" flat" if flat else ""}{" all" if x else ""}{"" if touch else " mouse"}'
     ctx.add_init_script("localStorage.setItem('crosslight.prefs','{\"fast\":true,\"seen\":{\"intro\":1},\"fx\":false,\"music\":false,\"view\":\"%s\",\"x\":%d}')" % ('flat' if flat else 'bay', x))
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e) + (e.stack or '')[:300])); pg.goto(URL); pg.wait_for_function('()=>!!window.__CL'); H = Hand(pg, touch)
     ev = lambda js: pg.evaluate('()=>{const X=window.__CL;return ' + js + '}')

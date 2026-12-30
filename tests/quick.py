@@ -2,6 +2,7 @@
 """A tap while your own move is still being acted out counts: the rest goes by at once. A double tap on the big button doesn't.   quick.py [flat|bay]"""
 import functools, http.server, os, sys, threading
 from playwright.sync_api import sync_playwright
+from offline import offline
 ROOT = os.environ.get('CL_SITE') or os.path.dirname(os.path.dirname(os.path.abspath(__file__))); bad = 0
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -14,7 +15,7 @@ OPEN = "()=>{const p=__CL.S.P[__CL.S.cur];return [...p.lamps.filter(l=>!l.u&&l.p
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', args=['--use-angle=metal'])
     for view in sys.argv[1:] or ['flat', 'bay']:
-        c = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, service_workers='block'); c.add_init_script("""localStorage.setItem('crosslight.prefs','{"fast":false,"view":"%s","fx":false,"music":false,"seen":{"intro":1}}')""" % view)
+        c = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, service_workers='block'); offline(c); c.add_init_script("""localStorage.setItem('crosslight.prefs','{"fast":false,"view":"%s","fx":false,"music":false,"seen":{"intro":1}}')""" % view)
         g = c.new_page(); errs = []; g.on('pageerror', lambda e: errs.append(str(e))); g.goto(f'http://127.0.0.1:{site.server_address[1]}/index.html'); g.wait_for_function('()=>window.__CL'); g.wait_for_timeout(800); g.evaluate("__CL.DO.local()"); g.wait_for_timeout(900)
         for how in ['a tap in the bay', 'a tap on a button']:
             check(f'{view}: somebody has three things to use', g.evaluate(TO, 3)); g.wait_for_function('()=>__CL.live()')

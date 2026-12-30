@@ -118,10 +118,10 @@ with sync_playwright() as p:
         print('      music, average and loudest: ' + ', '.join(f'{m} {mean[m]:.1f}/{mus[m]:.1f}' for m in MOODS)); balance(heard, mean, mus)
 
     if do('repeat'):
-        worst = 0; rows = []
+        worst = 0; rows = []      # at most 6 dB: chance alone moves one sound (pearl) between +3.4 and +5.4, measured with nine different starts; the peak is what could distort
         for n in part(names):
-            o = FULL.get(n, {}); one = say(n, 4, dict(o, raw=True, chord='G6')); ten = say('+'.join(f'{n}@{i * .06:.2f}' for i in range(10)), 5, dict(o, raw=True, chord='G6')); fin = say('+'.join(f'{n}@{i * .06:.2f}' for i in range(10)), 5, dict(o, chord='G6')); g = ten['phone'] - one['phone']; rows.append((g, n)); worst = max(worst, ten['most']); ok(g < 5 and fin['peak'] < .88 and ten['spikes'] < 6, f"{n}: ten in 0.6 s are {g:+.1f} dB on one, peak {fin['peak']:.2f}, {ten['most']} sources at once") if g >= 4 or fin['peak'] >= .8 or ten['spikes'] >= 6 or MODE == 'repeat' else None
-        ok(max(rows)[0] < 5, f'ten of a kind in 0.6 s: at most {max(rows)[0]:+.1f} dB on one ({max(rows)[1]}); never more than {worst} sources')
+            o = FULL.get(n, {}); one = say(n, 4, dict(o, raw=True, chord='G6')); ten = say('+'.join(f'{n}@{i * .06:.2f}' for i in range(10)), 5, dict(o, raw=True, chord='G6')); fin = say('+'.join(f'{n}@{i * .06:.2f}' for i in range(10)), 5, dict(o, chord='G6')); g = ten['phone'] - one['phone']; rows.append((g, n)); worst = max(worst, ten['most']); ok(g < 6 and fin['peak'] < .88 and ten['spikes'] < 6, f"{n}: ten in 0.6 s are {g:+.1f} dB on one, peak {fin['peak']:.2f}, {ten['most']} sources at once") if g >= 4 or fin['peak'] >= .8 or ten['spikes'] >= 6 or MODE == 'repeat' else None
+        ok(max(rows)[0] < 6, f'ten of a kind in 0.6 s: at most {max(rows)[0]:+.1f} dB on one ({max(rows)[1]}); never more than {worst} sources')
         if LASTP:
             x = say('music:storm+' + '+'.join(f'{n}@{4 + i * .05:.2f}' for i, n in enumerate(names)), 14, {'n': 5, 'w': 'A', 'seed': 2}); ok(x['peak'] < .88 and x['most'] <= 28 and x['spikes'] < 8, f"all {len(names)} effects within 1.8 s over the storm: peak {x['peak']:.2f}, at most {x['most']} sources, {x['lost']} notes left out")
             x = say('music:over>storm@4+' + '+'.join(f'{n}@{t}' for t, n in [(4.3, 'build'), (4.5, 'point'), (4.6, 'street'), (4.7, 'cross'), (5, 'goal'), (6, 'win'), (6.2, 'lamp')]), 14, {'n': 5, 'w': 'A', 'seed': 2}); ok(x['peak'] < .88 and x['most'] <= 28 and x['spikes'] < 4, f"a full turn during a change of mood: peak {x['peak']:.2f}, at most {x['most']} sources, {x['lost']} left out")

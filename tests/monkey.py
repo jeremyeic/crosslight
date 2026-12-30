@@ -3,6 +3,7 @@
 monkey.py [seconds] [seed] [flat|bay] [sound]"""
 import functools, http.server, os, random, sys, threading, time
 from playwright.sync_api import sync_playwright
+from offline import offline
 ROOT = os.environ.get('CL_SITE') or os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SECS = float(sys.argv[1]) if len(sys.argv) > 1 else 50; SEED = int(sys.argv[2]) if len(sys.argv) > 2 else 1; VIEW = sys.argv[3] if len(sys.argv) > 3 else 'flat'
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -22,8 +23,8 @@ JS = """async ([seed,ms])=>{ const H=__CL; let r=seed; const rnd=n=>{ r=(Math.im
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', args=['--use-angle=metal']); bad = []; tot = {}; t0 = time.time()
     for size in [(390, 844), (844, 390), (1180, 820)]:
-        c = b.new_context(viewport={'width': size[0], 'height': size[1]}, has_touch=True, service_workers='block'); c.add_init_script("""localStorage.setItem('crosslight.prefs','{"fast":true,"view":"%s","fx":%s,"music":%s,"seen":{"intro":1}}')""" % ((VIEW,) + (('true', 'true') if 'sound' in sys.argv else ('false', 'false'))))
-        g = c.new_page(); g.on('pageerror', lambda e: bad.append(str(e)[:200] + ' | ' + (e.stack or '')[:500])); g.on('console', lambda m: m.type in ('error', 'warning') and 'GPU stall' not in m.text and 'WebGL' not in m.text and 'Service Worker' not in m.text and bad.append(m.type + ': ' + m.text[:300])); g.goto(f'http://127.0.0.1:{site.server_address[1]}/index.html'); g.wait_for_function('()=>window.__CL'); g.wait_for_timeout(500)
+        c = b.new_context(viewport={'width': size[0], 'height': size[1]}, has_touch=True, service_workers='block'); offline(c); c.add_init_script("""localStorage.setItem('crosslight.prefs','{"fast":true,"view":"%s","fx":%s,"music":%s,"seen":{"intro":1}}')""" % ((VIEW,) + (('true', 'true') if 'sound' in sys.argv else ('false', 'false'))))
+        g = c.new_page(); g.on('pageerror', lambda e: bad.append(str(e)[:200] + ' | ' + (e.stack or '')[:500])); g.on('console', lambda m: m.type in ('error', 'warning') and 'GPU stall' not in m.text and 'WebGL' not in m.text and 'Service Worker' not in m.text and '://127.0.0.1' in ((m.location or {}).get('url') or '://127.0.0.1') and bad.append(m.type + ': ' + m.text[:300] + ' ' + (m.location or {}).get('url', '')[:200])); g.goto(f'http://127.0.0.1:{site.server_address[1]}/index.html'); g.wait_for_function('()=>window.__CL'); g.wait_for_timeout(500)
         try: r = g.evaluate(JS, [R.randrange(1 << 30), SECS / 3 * 1000])
         except Exception as e: bad.append('stopped: ' + str(e)[:700]); r = {}
         for k, v in r.items():

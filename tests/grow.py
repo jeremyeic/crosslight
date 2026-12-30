@@ -3,6 +3,7 @@
 Ways: the page hears of the new size; it doesn't; only what is fixed to the screen grows (as Safari really does it). Then turned to and fro in a running game.     grow.py   CL_SITE=<folder>"""
 import functools, http.server, os, sys, threading
 from playwright.sync_api import sync_playwright
+from offline import offline
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -25,7 +26,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', args=['--use-angle=metal'])
     for view in (sys.argv[1:] or ('flat', 'bay')):
         for way, ms in WAYS:
-            fixed = way.startswith('fixed'); ctx = b.new_context(viewport={'width': 874 if fixed else 750, 'height': 292}, device_scale_factor=2); pg = ctx.new_page(); pg.add_init_script(PREF % view)
+            fixed = way.startswith('fixed'); ctx = b.new_context(viewport={'width': 874 if fixed else 750, 'height': 292}, device_scale_factor=2); offline(ctx); pg = ctx.new_page(); pg.add_init_script(PREF % view)
             if way == 'not told': pg.add_init_script("addEventListener('resize',e=>e.stopImmediatePropagation(),true)")
             if fixed:
                 pg.goto(URL); pg.wait_for_function('()=>window.__CL'); pg.evaluate(START); pg.wait_for_function(READY, timeout=60000)
@@ -34,7 +35,7 @@ with sync_playwright() as p:
                 if pg.evaluate('()=>__CL.ui.home'): pg.evaluate("()=>__openSaved(Object.keys(__CL.games)[0])")
             else: pg.goto(URL, wait_until='commit'); pg.wait_for_timeout(ms); pg.set_viewport_size({'width': 874, 'height': 292}); pg.wait_for_function('()=>window.__CL', timeout=60000); pg.wait_for_timeout(300); pg.evaluate(START)
             pg.wait_for_function(READY, timeout=60000); pg.wait_for_timeout(1300); judge(pg, f'{view}, {way}, after {ms} ms'); ctx.close()
-        ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2); pg = ctx.new_page(); pg.add_init_script(PREF % view); pg.goto(URL); pg.wait_for_function('()=>window.__CL'); pg.evaluate(START); pg.wait_for_function(READY, timeout=60000)
+        ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2); offline(ctx); pg = ctx.new_page(); pg.add_init_script(PREF % view); pg.goto(URL); pg.wait_for_function('()=>window.__CL'); pg.evaluate(START); pg.wait_for_function(READY, timeout=60000)
         for w, h in ((390, 844), (844, 330), (390, 760), (1024, 1366), (1366, 1024), (390, 844)): pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(1300); judge(pg, f'{view}, turned to {w} x {h}')
         ctx.close()
     b.close()

@@ -2,17 +2,18 @@
 """What the guide says about the keyboard (guide.js, "The buttons"), tried with real keys on a computer-sized page."""
 import os, sys
 from playwright.sync_api import sync_playwright
+from offline import offline
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); fails = []
 def check(n, ok, d=''): print(('ok   ' if ok else 'FAIL ') + n + ('' if ok else f'  {d}'), flush=True); ok or fails.append(n)
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome'); c = b.new_context(viewport={'width': 1280, 'height': 800}); c.add_init_script("localStorage.setItem('crosslight.prefs','{\"fast\":true,\"seen\":{\"intro\":1},\"view\":\"flat\",\"fx\":false,\"music\":false}')")
+    b = p.chromium.launch(channel='chrome'); c = b.new_context(viewport={'width': 1280, 'height': 800}); offline(c); c.add_init_script("localStorage.setItem('crosslight.prefs','{\"fast\":true,\"seen\":{\"intro\":1},\"view\":\"flat\",\"fx\":false,\"music\":false}')")
     errs = []; pg = c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto('file://' + (os.environ.get('CL_SITE') or R) + '/index.html'); pg.wait_for_function('()=>window.__CL'); pg.evaluate("__CL.DO.local()"); pg.wait_for_function('()=>__CL.live()&&!__CL.playing'); pg.wait_for_timeout(400)
     ev = pg.evaluate; sel = lambda: ev("(()=>{const s=__CL.ui.sel;return s&&{...s}})()"); key = lambda k: (pg.keyboard.press(k), pg.wait_for_timeout(120)); n = lambda: ev("__CL.G.moves.length"); ready = lambda: (pg.wait_for_function('()=>!__CL.playing&&__CL.live()'), pg.wait_for_timeout(80))
     seen = set(); L = ev("__CL.E.lampSpots(__CL.V,__CL.V.cur)")
     for _ in range(len(L)): key('ArrowRight'); seen.add((sel() or {}).get('p'))
     check('the arrow keys go to every place where a lamp can go', seen == set(L), (seen, L)); a = sel()['p']; key('ArrowLeft'); check('and back', sel()['p'] != a); key('ArrowRight'); check('to the same one', sel()['p'] == a)
     key('Escape'); check('Esc lets go of it', not sel()); key('Enter'); check('Enter does nothing without a choice', n() == 0); key('ArrowRight'); q = sel()['p']; key('Enter'); ready(); check('Enter puts the lamp there', n() == 1 and ev(f"Object.values(__CL.S.P).some(p=>p.lamps.some(l=>l.p==={q}))"), n())
-    key('u'); pg.wait_for_timeout(300); check('U takes it back', ev("__CL.S.P.A.lamps.length+__CL.S.P.B.lamps.length") == 0); key('i'); check('I shows the island', ev("!!__CL.ui.isle")); key('i'); check('and closes it', ev("!__CL.ui.isle")); key('h'); check('H shows ideas', ev("__CL.ui.tips")); key('Escape'); check('Esc closes them', ev("!__CL.ui.tips"))
+    key('u'); ready(); check('U takes it back', ev("__CL.S.P.A.lamps.length+__CL.S.P.B.lamps.length") == 0); key('i'); check('I shows the island', ev("!!__CL.ui.isle")); key('i'); check('and closes it', ev("!__CL.ui.isle")); key('h'); check('H shows ideas', ev("__CL.ui.tips")); key('Escape'); check('Esc closes them', ev("!__CL.ui.tips"))
     for _ in range(40):
         if ev("__CL.S.ph") == 'take': break
         ev("__CL.act(__CL.AI.choose(__CL.S,1))"); ready()

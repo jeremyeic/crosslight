@@ -2,6 +2,7 @@
 """Pictures of the sheets, the guide and every step of the lessons, to read them as a player does: pages.py [sheets|lessons|guide ...] -> shots/pages/. VIEW=bay|flat"""
 import functools, http.server, os, sys, threading
 from playwright.sync_api import sync_playwright
+from offline import offline
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, 'shots/pages'); os.makedirs(OUT, exist_ok=True)
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -9,7 +10,7 @@ site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet
 want = sys.argv[1:] or ['sheets', 'guide', 'lessons']; errs = []
 import re; src = open(os.path.join(ROOT, 'tests/e2e.py')).read(); WANT = re.search(r'WANT = """(.*?)"""', src, re.S).group(1)
 with sync_playwright() as pw:
-    b = pw.chromium.launch(channel='chrome', args=['--use-angle=metal', '--enable-gpu']); c = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, service_workers='block')
+    b = pw.chromium.launch(channel='chrome', args=['--use-angle=metal', '--enable-gpu']); c = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, service_workers='block'); offline(c)
     c.add_init_script("if(!localStorage.getItem('crosslight.prefs')) localStorage.setItem('crosslight.prefs','{\"fast\":true,\"view\":\"%s\",\"fx\":false,\"music\":false,\"seen\":{\"intro\":1}}')" % os.environ.get('VIEW', 'flat'))
     p = c.new_page(); p.on('pageerror', lambda e: errs.append(str(e) + (e.stack or '')[:400])); p.goto(f'http://127.0.0.1:{site.server_address[1]}/index.html'); p.wait_for_function('()=>window.__CL'); p.wait_for_timeout(800); snap = lambda k: (p.wait_for_timeout(350), p.screenshot(path=f'{OUT}/{k}.png'))
     if 'sheets' in want:
