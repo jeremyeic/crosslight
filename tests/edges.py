@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The awkward moments between devices, pages and turns, each one found by hand once: tests/edges.py [test names]"""
-import sys, time
+import json, sys, time
 import e2e
 from e2e import *
 TOASTS = "()=>{ window.__T=[]; const n=document.querySelector('#ltoast'); new MutationObserver(()=>{ const t=n.innerText.replace(/\\n/g,' / ').trim(); if(t&&t!==window.__T[window.__T.length-1]) window.__T.push(t); }).observe(n,{childList:true,subtree:true}); }"
@@ -61,12 +61,12 @@ def t_skip(b):         # Skip and Escape run through the computer's turns; Undo 
     a = Dev(b, 'Ann'); a.ev('X.prefs.fast=false'); solo(a); a.wait('X.live()'); n = 0; how = ['tap', 'key', 'undo']
     for k in range(60):
         if n >= 6 or a.ev('X.S.over'): break
-        a.wait('X.live()||X.S.over', 20); h = a.ev('X.P.stateHash(X.S)'); a.ev(MOVE)
+        a.wait('X.live()||X.S.over', 20); both, h, mine = a.ev('X.bothNow(X.S)'), a.ev('X.P.stateHash(X.S)'), a.ev('JSON.stringify(X.S.P[X.S.cur])'); a.ev(MOVE)
         if not a.wait("document.querySelector('[data-act=skip]')", 2): continue
         w = how[n % 3]; t = time.time(); n += 1
         if w == 'tap': a.p.locator('#say [data-act=skip]').click(timeout=3000); ok = a.wait('X.live()||X.S.over', 6)
         elif w == 'key': a.p.keyboard.press('Escape'); ok = a.wait('X.live()||X.S.over', 6)
-        else: a.tap('#acts [data-act=undo]'); ok = a.wait(f'X.live()&&X.P.stateHash(X.S)==={h!r}', 6)
+        else: a.tap('#acts [data-act=undo]'); ok = a.wait(f'X.live()&&X.P.stateHash(X.S)==={h!r}' if not both else f'X.live()&&JSON.stringify(X.S.P[X.S.cur])==={json.dumps(mine)}', 6)       # while both are busy, what the computer did meanwhile stays
         check(f'{w}: my turn again', ok and time.time() - t < 5, (round(time.time() - t, 1), a.ev('[X.playing,X.S.cur,X.G.moves.length]')))
     check('enough turns to skip', n >= 6, n)
 def t_newcomer(b):     # the very first game: three lines, and a lesson if you'd rather

@@ -1,8 +1,11 @@
 // ===== UI 5: links between devices, everything you can tap, start =====
 const invite=g=>[P.msgN(g)], SITE='https://jeremyeic.github.io/crosslight/';
 function alertUrl(s){ return location.origin+location.pathname+'?'+new URLSearchParams({g:G.gid,s,h:G.hostSeat||'A',a:G.names.A,b:G.names.B,x:G.x||0}); }
-// When the other player gets something to do, and once more when they are the only one who still has: somebody waits for them then
+// When the other player gets something to do, and once more when they are the only one who still has: somebody waits for them then.
+// But not twice for one night if they haven't done anything since the first time: they know
+const idle=p=>p.lamps.every(l=>!l.u)&&p.boats.every(b=>!b.u);
 function turnAlert(was,N){ if(!isNet()||!G.net.internet||G.oneSeat||G.moves[G.moves.length-1]==='u') return; const o=isTable()?N.cur:opp(G.mySeat), id=(G.alertIds||{})[o], w=opp(o); if(!id||NET.here(o)||!N.over&&(!acts(N,o)||acts(was,o)&&!(acts(was,w)&&!acts(N,w)))) return;
+  const k=N.ph==='take'&&!N.over?o+N.night:''; if(k&&acts(was,o)&&G.told===k&&idle(N.P[o])) return; if(k){ G.told=k; saveStore(); }
   ALERT.push(id,N.over?'Crosslight: the game is over':'Crosslight: your turn',N.over?N.over.win?`${G.names[N.over.win]} won, ${N.over[N.over.win].sum} to ${N.over[opp(N.over.win)].sum}.`:`A draw, ${N.over.A.sum} each.`:`Night ${N.night}. ${({keeper:'Choose your keeper.',lamp:'Put a lamp on the shore.',boat:'Send your boats.',storm:'Pay for the storm.'})[N.ph]||(acts(was,o)?`${G.names[w]} is done. Use your lamps and boats.`:'Use your lamps and boats.')}`,alertUrl(o)); }
 function sendMoves(from){ const l=[alertLine(),G.role==='join'&&!G.table&&!G.sentJ&&G.hostSeat?P.msgJ(G):null].filter(Boolean), ch=checksOf(G); for(let i=from;i<G.moves.length;i++) l.push(P.msgM(G,i,ch[i])); if(G.role==='join') G.sentJ=true; sendAll(l); }
 // What this player has made ahead, sent whole every time. Sent again until it has come back from the log

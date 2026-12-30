@@ -20,7 +20,7 @@ class Dev:
         s.ctx.add_init_script(('' if LIVE else f"self.__RELAY='http://127.0.0.1:{rel.server_address[1]}'; ") + f"if(!localStorage.getItem('crosslight.prefs')) localStorage.setItem('crosslight.prefs','{{{PREFS}{prefs}}}');"); s.open()
     def open(s, q=''):
         s.p = s.ctx.new_page(); s.p.on('pageerror', lambda e: ERRS.append(f'{s.name}: {e} {(e.stack or "")[:900]}'))
-        s.p.on('console', lambda m: m.type == 'error' and '404' not in m.text and 'WebGL' not in m.text and 'ERR_EMPTY_RESPONSE' not in m.text and 'ERR_CONNECTION' not in m.text and 'WebSocket' not in m.text and ERRS.append(f'{s.name}: {m.text}')); s.p.goto(URL + q); s.p.wait_for_function('()=>!!window.__CL')
+        s.p.on('console', lambda m: m.type == 'error' and '404' not in m.text and 'WebGL' not in m.text and 'ERR_EMPTY_RESPONSE' not in m.text and 'ERR_CONNECTION' not in m.text and 'ERR_INTERNET_DISCONNECTED' not in m.text and 'WebSocket' not in m.text and ERRS.append(f'{s.name}: {m.text}')); s.p.goto(URL + q); s.p.wait_for_function('()=>!!window.__CL')
     def ev(s, x): return s.p.evaluate('()=>{const X=window.__CL;return ' + x + '}')
     def wait(s, x, t=15):
         try: s.p.wait_for_function('()=>{const X=window.__CL;return !!(' + x + ')}', timeout=t * 1000); return True
