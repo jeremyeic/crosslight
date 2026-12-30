@@ -10,7 +10,7 @@ such things up.
 
 ## Words: one name per thing, always the same one
 lamp, beam, **crossing** (a water square where two of your own beams cross), boat, **place** (one of the 12 on the shore), **water square**, **goods**
-(wood, glass, coral; and pearls), **point**, **building**, kind (Home, Boat, Workshop, Garden, Tower), **island** (yours), **street** (a row of plots), plot, **dock**
+(wood, glass, coral; and pearls), **point**, **building**, kind (Home, Ship, Workshop, Garden, Tower), **island** (yours), **street** (a row of plots), plot, **dock**
 (where one building waits), **store** (your goods), **fog**, **storm**, **shelter**, night. Plain, literal, short sentences. Say what to tap and what happens. No metaphors,
 no cute asides, no new names for things that have one. The user asked for exactly this: "Be very clear and simple".
 
@@ -50,7 +50,7 @@ Powers of the same sort add up: two powers that move a boat once a night move tw
 | Trading Post | swap up to 3 goods, one for one, for other goods (no pearls; you can't get back a kind you give) |
 | Market | sell goods worth 2 for 1 point, or worth 4 for 3 points (a pearl is worth 2) |
 | Ferry | move one unused boat to a square next to it (not diagonally) that has no boat and still has something in it. Your boat, before it takes |
-| Boatyard | build the building on your dock and pay for it; or throw it away and take 1 good of your choice |
+| Builder | build the building on your dock and pay for it; or throw it away and take 1 good of your choice |
 | Post Office | look at the top 2 building cards: build one, or put one on your dock, or neither. The rest go under the pile |
 | Harbour Bell | take 1 good of your choice; you go first tomorrow, whoever's turn it would be |
 | Storm Wall | take a shelter (you can have only 1) |
@@ -85,7 +85,7 @@ As the game goes on the two islands grow into small harbour towns.
 Clear before pretty. At a glance: every place, every water square, whose lamp and whose beam, what floats where. It must never be too dark to read on a phone in daylight.
 Players: **A** amber `#ffb43a` (lamp: a round lantern), **B** violet `#a98bff` (lamp: a tall, square lantern). Told apart by shape as well as colour.
 Goods, by shape and colour: wood `#d9914e` (a plank bundle or log), glass `#4fd6c0` (a shard with facets), coral `#ff6f7d` (a branching twig), pearl `#f4f0ff` (a ball in a shell), point `#ffd65c` (a four-pointed star).
-Kinds: Home `#ec6b4c` (a pitched red roof), Boat `#3f95e8` (a sail), Workshop `#b98a5a` (an anvil or a saw-tooth roof with chimney), Garden `#55b85f` (a leaf), Tower `#efe9da` (a tower with stripes).
+Kinds: Home `#ec6b4c` (a pitched red roof), Ship `#3f95e8` (a two-master), Workshop `#b98a5a` (an anvil or a saw-tooth roof with chimney), Garden `#55b85f` (a leaf), Tower `#efe9da` (a tower with stripes).
 Ink `#0e1a33`, night panel `#13213f`, paper `#fdf6e6`. Type: Young Serif for titles and numbers, Hanken Grotesk for the rest.
 
 ## Who does what

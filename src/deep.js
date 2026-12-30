@@ -2,7 +2,7 @@
 // Every function gets the state and who is looking: {me, name:{A,B}, both}. both: two people share this device, so it uses names instead of "you".
 // It returns lines: [{i: icon, t: text}]. Short, literal, one thing in each.
 const DEEP = (() => {
-const {HOUSES,PLACES,KINDS,RULE,DRIFT,GOALS,STORMS} = E, G={w:'wood',g:'glass',c:'coral',p:'pearl'}, KI={h:'home',b:'boat',w:'workshop',g:'garden',t:'tower'}, pl=E.pl;
+const {HOUSES,PLACES,KINDS,RULE,DRIFT,GOALS,STORMS} = E, G={w:'wood',g:'glass',c:'coral',p:'pearl'}, KI={h:'home',b:'ship',w:'workshop',g:'garden',t:'tower'}, pl=E.pl;
 const list=(l,or)=>l.length>1?l.slice(0,-1).join(', ')+(or?' or ':' and ')+l[l.length-1]:l[0]||'';
 // who: 'You have' or 'Ana has'
 const lang=c=>{ const you=w=>w===c.me&&!c.both; return {you, W:w=>you(w)?'You':c.name[w], w:w=>you(w)?'you':c.name[w], own:w=>you(w)?'your':c.name[w]+'’s', Own:w=>you(w)?'Your':c.name[w]+'’s', v:(w,a,b)=>you(w)?a:b||a+'s'}; };
@@ -40,7 +40,7 @@ function lamp(S,l,c){ const L=lang(c), w=c.me, me=S.P[w], out=[], had=E.crossing
   for(const q of add.slice(0,2)){ const x=S.water[q]; if(x&&x.h){ const m=miss(me,x.h); out.push({i:KI[x.h[0]],t:m?`To pay for the ${N(x.h)}, ${L.w(w)} still ${L.v(w,'need')} ${E.words(m)}.`:`${L.W(w)} can already pay for the ${N(x.h)}.`}); } }
   if(had.length+add.length>RULE.boats) out.push({i:'boat',t:`That makes ${had.length+add.length} crossings, but there are only ${RULE.boats} boats.`});
   if(!add.length&&l.p<12&&l.m==null&&me.lamps.length<RULE.lamps-1) out.push({i:'bulb',t:l.p%6<3?'To cross this beam, put another lamp on the left or right side.':'To cross this beam, put another lamp on the top or bottom side.'});
-  const k=S.lay[l.p]; if(l.p<12){ if(k==='build'&&!me.dock.length) out.push({i:'x',t:`${L.Own(w)} dock is empty now, so the Boatyard would do nothing.`}); if(k==='shelter'&&me.bag) out.push({i:'x',t:`${L.W(w)} already ${L.v(w,'have','has')} a shelter.`}); out.push(...extra(S,w,k,L)); }
+  const k=S.lay[l.p]; if(l.p<12){ if(k==='build'&&!me.dock.length) out.push({i:'x',t:`${L.Own(w)} dock is empty now, so the Builder would do nothing.`}); if(k==='shelter'&&me.bag) out.push({i:'x',t:`${L.W(w)} already ${L.v(w,'have','has')} a shelter.`}); out.push(...extra(S,w,k,L)); }
   const f=facing(S,l.p,w,L); if(f) out.push(f); return out.slice(0,4); }
 
 function water(S,q,c){ const L=lang(c), w=c.me, me=S.P[w], x=S.water[q], out=[]; if(!x) return []; if(x.h) return house(S,x.h,c,q);
@@ -63,7 +63,7 @@ function score(S,w,c){ const L=lang(c), p=S.P[w], P=E.plots(S), out=[]; p.isle.f
 
 function storm(S,c){ const L=lang(c), w=S.cur, p=S.P[w], q=E.stormAsk(S,w), out=[]; const s=E.powers(p).filter(([,x])=>x.shelter); for(const [id] of s) out.push({i:'shelter',t:`${L.Own(w)} ${WORDS.src(id)} makes this storm cheaper.`}); out.push({i:'pearl',t:'A pearl pays for any 1 good.'}); const r=E.nights(S)-S.night; out.push(p.s<q.pts?{i:'point',t:`${L.W(w)} ${L.v(w,'have','has')} only ${pl(p.s,'point')}, and can’t lose more than that.`}:r?{i:'drift',t:'Goods can be collected again. Lost points are gone.'}:{i:'point',t:'This is the last storm. Goods left over don’t give points, so pay with goods if you can.'}); if(p.bag&&r>=3) out.push({i:'storm',t:'Later storms ask for more. The shelter can wait for one of those.'}); return out.slice(0,3); }
 
-const KEEP={dive:'Pearls help you build Towers and expensive buildings.',cheap:'Look for this kind of building in the bay, and give it a whole street.',ferry:'Your beams don’t have to cross on the exact square: the one next to it is enough.',store:'You can save goods for expensive buildings, and one more place is open to you every night.',more:'Go there often.',shelter:'You lose less in every storm.',all:'Build one of each kind: Home, Boat, Workshop, Garden and Tower.',face:'The other player can’t close places for you by standing across from them.',dock:'You can put a second building aside for later.'};
+const KEEP={dive:'Pearls help you build Towers and expensive buildings.',cheap:'Look for this kind of building in the bay, and give it a whole street.',ferry:'Your beams don’t have to cross on the exact square: the one next to it is enough.',store:'You can save goods for expensive buildings, and one more place is open to you every night.',more:'Go there often.',shelter:'You lose less in every storm.',all:'Build one of each kind: Home, Ship, Workshop, Garden and Tower.',face:'The other player can’t close places for you by standing across from them.',dock:'You can put a second building aside for later.'};
 const keeper=(S,id)=>{ const k=WORDS.keeperK(id), h=Object.keys(KEEP).find(x=>k.pw[x]); return h?[{i:'bulb',t:KEEP[h]}]:[]; };
 function nights(S,c){ const L=lang(c), w=c.me, n=nextStorm(S), left=E.nights(S)-S.night, out=[{i:'moon',t:left?`${pl(left,'night')} ${left===1?'is':'are'} left after this one.`:'This is the last night.'}]; if(n) out.push(S.P[w].bag?{i:'shelter',t:`${L.W(w)} ${L.v(w,'have','has')} a shelter for one storm.`}:{i:'shelter',t:`${L.W(w)} ${L.v(w,'have','has')} no shelter. The Storm Wall gives one.`}); return out; }
 return {place,lamp,water,house,goal,score,storm,keeper,nights};

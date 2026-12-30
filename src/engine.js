@@ -9,7 +9,7 @@ const RULE = {lamps:3, boats:2, store:10, start:'wwggccsss', second:'c', nights:
 // Options, one bit each
 const OPT = {short:1, shore:2, mirrors:4, corners:8, keepers:16, moon:32, goals:64, far:128}, OPTMAX = 255;
 const GOODS = {w:'wood', g:'glass', c:'coral', p:'pearl', s:'point'}, BASIC = ['w','g','c'];
-const KINDS = {h:'Home', b:'Boat', w:'Workshop', g:'Garden', t:'Tower'}, KIND = Object.keys(KINDS);
+const KINDS = {h:'Home', b:'Ship', w:'Workshop', g:'Garden', t:'Tower'}, KIND = Object.keys(KINDS);
 
 // ---------- the bay. Water squares are 0..8, row by row. Shore places are 0..11, clockwise from the top left; corners are 12..15 (top left, top right, bottom right, bottom left) ----------
 const START = [[0,0,1,0],[0,1,1,0],[0,2,1,0],[0,2,0,-1],[1,2,0,-1],[2,2,0,-1],[2,2,-1,0],[2,1,-1,0],[2,0,-1,0],[2,0,0,1],[1,0,0,1],[0,0,0,1],[0,0,1,1],[0,2,1,-1],[2,2,-1,-1],[2,0,-1,1]];
@@ -32,7 +32,7 @@ const PLACES = {
   trade:  {name:'Trading Post',   say:'Swap up to 3 goods for other goods, one for one. No pearls.'},
   sell:   {name:'Market',         say:'Sell 2 goods for 1 point, or 4 goods for 3 points. A pearl counts as 2 goods.'},
   ferry:  {name:'Ferry',          say:'Move a boat you haven’t used yet to a square next to it.'},
-  build:  {name:'Boatyard',       say:'Build the building on your dock. Or throw it away and take 1 good.'},
+  build:  {name:'Builder',        say:'Build the building on your dock. Or throw it away and take 1 good.'},
   look:   {name:'Post Office',    say:'Look at 2 new buildings. Build one, put one on your dock, or take neither.'},
   bell:   {name:'Harbour Bell',   say:'Take 1 good of your choice. You go first tomorrow.'},
   shelter:{name:'Storm Wall',     say:'Take a shelter. It pays for one whole storm. You can have only 1.'},
@@ -55,14 +55,14 @@ const HOUSES = {
   h4:['Carpenter’s House','wwg',1,{cheap:['h','w']}],   h5:['Stone House','wwc',1,{shelter:1}],
   h6:['Long House','wwwgc',1,{per:['h',1]}],            h7:['Village Hall','wwgp',1,{full:1}],
   h8:['Guest House','www',1,{now:'cc'}],                h9:['Manor House','wwwp',3],
-  b0:['Rowing Boat','wc',1,{now:'w'}],                  b1:['Sailing Boat','wwc',2],
-  b2:['Fishing Boat','wcc',1,{catch:['c','c']}],        b3:['Ferry Boat','wwcg',1,{ferry:1}],
-  b4:['Cargo Boat','wc',1,{store:5}],                   b5:['Pilot Boat','wcg',1,{fog:1}],
-  b6:['Pearl Boat','ccp',1,{more:['pearl','s']}],       b7:['Fishing Fleet','wwccg',1,{per:['b',1]}],
-  b8:['Tall Ship','wwcp',3],                            b9:['House Boat','wccc',2,{now:'g'}],
+  b0:['Dinghy','wc',1,{now:'w'}],                  b1:['Sailing Ship','wwc',2],
+  b2:['Fishing Ship','wcc',1,{catch:['c','c']}],        b3:['Ferry Ship','wwcg',1,{ferry:1}],
+  b4:['Cargo Ship','wc',1,{store:5}],                   b5:['Pilot Ship','wcg',1,{fog:1}],
+  b6:['Pearl Ship','ccp',1,{more:['pearl','s']}],       b7:['Fishing Fleet','wwccg',1,{per:['b',1]}],
+  b8:['Tall Ship','wwcp',3],                            b9:['Houseboat','wccc',2,{now:'g'}],
   w0:['Net Maker','gc',1,{now:'c'}],                    w1:['Blacksmith','ggw',2],
   w2:['Sawmill','gww',1,{more:['wood','w']}],           w3:['Glassworks','ggc',1,{more:['glass','g']}],
-  w4:['Boat Builder','gwc',1,{cheap:['b','w']}],        w5:['Tool Maker','ggw',1,{built:['w','g']}],
+  w4:['Ship Builder','gwc',1,{cheap:['b','w']}],        w5:['Tool Maker','ggw',1,{built:['w','g']}],
   w6:['Lens Maker','ggc',1,{cheap:['t','g']}],          w7:['Row of Workshops','gggwc',1,{per:['w',1]}],
   w8:['Clockmaker','ggcp',3],                           w9:['Rope Maker','gwcc',2,{now:'w'}],
   g0:['Herb Garden','cg',1,{now:'g'}],                  g1:['Rose Garden','ccg',2],
@@ -79,13 +79,13 @@ const HOUSES = {
   ha:['Stilt House','wwc',1,{dock:1,now:'g'}],          hb:['Tree House','wwg',1,{row:[0,'s']}],
   hc:['Harbour Master’s House','wwgc',1,{more:['trade','s']}], hd:['Painter’s House','wwcg',1,{plain:.5}],
   he:['House on the Hill','wwp',1,{most:['h',3]}],
-  ba:['Raft','ww',1,{now:'c'}],                         bb:['Mail Boat','wwc',1,{more:['look','s']}],
-  bc:['Lifeboat','wcg',1,{shelter:1,now:'w'}],          bd:['Racing Boat','wwcc',1,{most:['b',3]}],
+  ba:['Raft','ww',1,{now:'c'}],                         bb:['Mail Ship','wwc',1,{more:['look','s']}],
+  bc:['Lifeboat','wcg',1,{shelter:1,now:'w'}],          bd:['Racing Yacht','wwcc',1,{most:['b',3]}],
   be:['Old Steamer','wwcg',2,{catch:['w','w']}],
   wa:['Bakery','gwc',1,{row:[2,'g']}],                  wb:['Lantern Maker','ggw',1,{face:1}],
   wc:['Shell Carver','ggc',1,{catch:['p','s']}],        wd:['Warehouse','gwwc',1,{left:['*',1],store:5}],
   we:['Printing House','ggwc',1,{most:['w',3]}],
-  ga:['Moss Garden','cc',1,{now:'w'}],                  gb:['Boat Garden','ccgw',1,{pair:['g','b',2]}],
+  ga:['Moss Garden','cc',1,{now:'w'}],                  gb:['Harbour Garden','ccgw',1,{pair:['g','b',2]}],
   gc:['Bee Garden','ccg',1,{row:[1,'c']}],              gd:['Sculpture Garden','ccgg',1,{most:['g',3]}],
   ge:['Glass Garden','ccgg',2,{catch:['s','g']}],
   ta:['Radio Tower','pg',1,{dock:1}],                   tb:['Mirror Tower','pgg',1,{ferry:1}],
@@ -102,7 +102,7 @@ const KEEPERS = [
   {id:'2', name:'Celia', job:'Gardener',    start:'c',   pw:{cheap:['g','c'],built:['g','s']}},
   {id:'3', name:'Dov',   job:'Captain',     start:'w',   pw:{ferry:1}},
   {id:'4', name:'Edda',  job:'Fog Walker',  start:'g',   pw:{fog:1,store:5}},
-  {id:'5', name:'Finn',  job:'Boat Builder',start:'c',   pw:{cheap:['b','w'],built:['b','s']}},
+  {id:'5', name:'Finn',  job:'Ship Builder',start:'c',   pw:{cheap:['b','w'],built:['b','s']}},
   {id:'6', name:'Greta', job:'Glassblower', start:'g',   pw:{cheap:['w','g'],built:['w','s']}},
   {id:'7', name:'Hugo',  job:'Trader',      start:'ww',  pw:{more:['trade','s']}},
   {id:'8', name:'Ines',  job:'Storm Watcher',start:'gg', pw:{shelter:1}},
