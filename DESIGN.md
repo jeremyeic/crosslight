@@ -69,7 +69,7 @@ Nothing is secret but the order of the two card piles. Used goods cards and thro
 | Bit | Name | What it changes |
 |---|---|---|
 | 1 | Short game | 8 nights, streets of 3 and 4 plots (7 buildings end it), storms after nights 3 and 6 only |
-| 2 | Mixed shore | the 12 places lie in another order each game |
+| 2 | New shore | the 12 places lie in another order each game |
 | 4 | **Mirrors** | each has 3 mirrors for the whole game. When you put a lamp you may put a mirror on one of the squares its beam crosses: the beam turns left or right there and goes on to the edge. A mirror can't send the beam straight out of the bay. Used once, then gone. Each one left is 1 point |
 | 8 | **Corner Lamps** | lamps may also stand on the 4 corners. They give nothing themselves, but shine diagonally. You can't face the other player's corner lamp either |
 | 16 | **Keepers** | each player is dealt 2 characters and plays one: a small gift at the start and a power for the whole game. The second player chooses first |
