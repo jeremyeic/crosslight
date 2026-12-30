@@ -55,7 +55,7 @@ const tableMay = () => true;
 const nm = w => esc((G&&G.names[w])||'Player');
 const isMe = w => !!(G&&(G.ai||G.lesson||isNet()&&!G.table&&!shared()&&!watching())&&w===mine(S));     // may this screen say "you" about w?
 const who = (w,cap) => isMe(w)?cap?'You':'you':nm(w);
-const does = (w,verb) => isMe(w)?verb:verb+(/(ch|sh|s|x)$/.test(verb)?'es':'s');      // you take, Robo takes
+const does = (w,verb) => isMe(w)?verb:verb+(/(ch|sh|s|x|o)$/.test(verb)?'es':'s');      // you take, Robo takes
 const theirS = w => isMe(w)?'your':nm(w)+'’s';
 
 // ---------- the view ----------
@@ -112,7 +112,7 @@ const POCKET=['w','g','c','p','s','bag'], pocketsOf=st=>{ const o={}; for(const 
 function stepPocket(f){ const p=ui.shows&&ui.shows[f.w]; if(!p) return; if(f.k==='bag') p.bag=1; else if(f.k==='sheltered') p.bag=0; else for(const x of f.s) p[x]+=f.k==='gain'?1:-1; put('top',topHTML()); }
 const pocket = (w,k) => ui.shows?ui.shows[w][k]:V.P[w][k];
 // Your turn: the edge of the screen glows twice in your colour
-let glowT=0; function yourTurn(){ if(!prefs.glow) return; const e=$('#edge'); if(!e) return; clearTimeout(glowT); e.className=''; void e.offsetWidth; e.className=mine(V)+' on'; glowT=setTimeout(()=>{ e.className=''; },1900); }
+let glowT=0; function yourTurn(){ if(!prefs.glow||G.lesson) return; const e=$('#edge'); if(!e) return; clearTimeout(glowT); e.className=''; void e.offsetWidth; e.className=mine(V)+' on'; glowT=setTimeout(()=>{ e.className=''; },1900); }
 function jump(){ tok++; Q.length=0; playing=false; hurry=false; ui.cap=''; ui.act=null; ui.shows=null; ui.isle=null; S=V=P.top(stack); keepSel(); WD.rush(); seatView(); WD.sync(model(V),{quiet:true}); saveStore(); render(); aimView(); showGhost(); after(); }
 function show(){ S=P.top(stack); Q.push(S); saveStore(); pump(); }
 let aiT=0, overT=0;

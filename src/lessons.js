@@ -7,7 +7,7 @@ return [
   {say:'You and Robin each have an island. You put buildings on it to get points. After 12 nights the player with more points wins.',at:'me'},
   {say:'This is the bay. The 9 water squares hold goods and buildings. The places around the water are the shore.',glow:[0,1,2,3,4,5,6,7,8].map(wa)},
   {say:'Every night you put 3 lamps on the shore. Tap the Wood Pier. Then tap <b>Put the lamp here</b>.',want:{t:'lamp',p:0},reply:[{t:'lamp',p:4}]},
-  {say:'Your lamp lights 3 water squares in a straight line. This line of light is called a beam. Robin has put a lamp too. Robin’s lamps are purple.'},
+  {say:'Your lamp lights 3 water squares in a straight line. This line of light is called a beam. Robin has put a lamp too. Robin’s lamps are violet.'},
   {say:'Now put a lamp on the Coral Steps. Look where its beam crosses your first beam.',want:{t:'lamp',p:11},reply:[{t:'lamp',p:2}]},
   {say:'Two of your beams cross here. After all lamps are placed, one of your boats goes to this square and can take what is in it: 2 coral.',glow:[wa(0)]},
   {say:'Put your last lamp on the Driftwood Bank. Then two of your beams also cross at the Blue House.',want:{t:'lamp',p:1},reply:[{t:'lamp',p:9}]},

@@ -24,7 +24,9 @@ const GOOD={
   w(c){ for(const [x,y] of [[-.12,.1],[.12,.1],[0,-.1]]){ rr(c,x-.3+.12,y-.09,.42,.18,.07); fill(c,'#d9914e','#5a2f10'); circ(c,x-.17,y,.075); fill(c,'#f0c08c','#5a2f10',.02); } },
   g(c){ poly(c,[[0,-.34],[.24,-.1],[.15,.3],[-.13,.34],[-.25,-.05]]); fill(c,'#4fd6c0','#0a5a50'); poly(c,[[0,-.34],[-.03,0],[-.25,-.05]]); fill(c,'#b4f6ea'); poly(c,[[-.03,0],[.15,.3],[-.13,.34]]); fill(c,'#86ecdc'); },
   c(c){ c.lineCap='round'; for(const [col,w] of [['#7c1f2e',.17],['#ff6f7d',.1]]){ c.strokeStyle=col; c.lineWidth=w; c.beginPath(); c.moveTo(0,.32); c.lineTo(0,-.3); c.moveTo(0,.12); c.quadraticCurveTo(-.22,.08,-.22,-.16); c.moveTo(0,0); c.quadraticCurveTo(.22,-.02,.22,-.24); c.stroke(); } },
-  p(c){ c.beginPath(); c.moveTo(-.34,-.02); c.quadraticCurveTo(0,-.42,.34,-.02); c.quadraticCurveTo(.2,.32,0,.32); c.quadraticCurveTo(-.2,.32,-.34,-.02); fill(c,'#8f7bd0','#352663'); circ(c,0,.02,.19); fill(c,'#f4f0ff','#352663'); circ(c,-.06,-.05,.055); fill(c,'#fff'); },
+  p(c){ // an open shell, ribbed, with the pearl in its lower half
+    const fan=(y,s,col)=>{ c.beginPath(); c.moveTo(0,y+.3*s); for(let i=0;i<=5;i++){ const a=Math.PI*(1.06+.88*i/5), b=Math.PI*(1.06+.88*(i-.5)/5), x=Math.cos(a)*.36, z=y+Math.sin(a)*.36*s; if(i) c.quadraticCurveTo(Math.cos(b)*.43,y+Math.sin(b)*.43*s,x,z); else c.lineTo(x,z); } c.closePath(); fill(c,col,'#4b3a86'); c.strokeStyle='#4b3a8688'; c.lineWidth=.018; for(const x of [-.2,-.07,.07,.2]){ c.beginPath(); c.moveTo(x*.3,y+.2*s); c.lineTo(x,y-.26*s*(1-x*x*3)); c.stroke(); } };
+    fan(-.02,1,'#d7c8ff'); fan(.08,-.75,'#a893e6'); circ(c,0,.06,.135); fill(c,'#fffaf2','#6d5a9e'); circ(c,-.045,.015,.04); fill(c,'#fff'); },
   s(c){ const p=[]; for(let i=0;i<8;i++){ const a=i*TAU/8-Math.PI/2, r=i%2?.13:.36; p.push([Math.cos(a)*r,Math.sin(a)*r]); } poly(c,p); fill(c,'#ffd65c','#7a5200'); },
   '?'(c){ circ(c,0,0,.28); fill(c,'#fdf6e6',INK); c.strokeStyle=INK; c.lineWidth=.07; c.lineCap='round'; c.beginPath(); c.arc(0,-.07,.09,Math.PI,.5*Math.PI*.9); c.lineTo(0,.07); c.stroke(); circ(c,0,.17,.035); fill(c,INK); } };
 const win=(c,x,y,s=.07)=>{ rr(c,x-s/2,y-s/2,s,s*1.15,.015); fill(c,'#ffe08a','#5a3a10',.014); };

@@ -71,11 +71,14 @@ function sayText(){
   if(!mineNow){ const t={keeper:'is choosing a keeper',lamp:'is choosing a place for a lamp',boat:'is sending boats',take:'is using lamps and boats',drop:'is putting goods back',storm:'is paying for the storm'}[V.ph]||'is choosing'; return `${nm(w)} ${t}…`; }
   if(ui.isle||ui.tips) return ''; const s=ui.sel;
   switch(V.ph){
-    case 'keeper': return who_+'Choose who you play as'; case 'lamp': return s?'':who_+`Put lamp ${V.P[w].lamps.length+1} of ${RULE.lamps} on the shore`; case 'boat': return s?'':who_+`More crossings than boats: choose ${E.pl(RULE.boats-V.P[w].boats.length,'square')}`;
+    case 'keeper': return who_+'Choose who you play as'; case 'lamp': return s?'':who_+`Put lamp ${V.P[w].lamps.length+1} of ${RULE.lamps} on the shore`; case 'boat': return s?'':who_+`Choose ${E.pl(RULE.boats-V.P[w].boats.length,'square')} for your boats`;
     case 'drop': return who_+`Your store holds ${E.storeOf(V.P[w])}: put ${dropN(V)} back`; case 'storm': return who_+`Storm! Pay ${stormText(w)}`; }
   if(V.ask) return who_+(V.ask.k==='any'?`Take ${WORDS.card(V.ask.g)}`:'Take one of these buildings, or neither'); return s?'':who_+(E.open(V.P[w])?'Use your lamps and boats, in any order':'Everything is used: end your turn'); }
 const stormText=w=>{ const q=E.stormAsk(V,w); return q.n?`${E.pl(q.n,'good')}${q.same?' of one kind':q.mix?', all different':''}, or ${E.pl(q.pts,'point')}`:'nothing'; };
-function drawSay(){ if(!V||ui.home) return; const l=$('#say'), les=G.lesson&&!V.over&&!playing; l.classList.toggle('les',!!les); if(les){ put('say',lessonHTML()); lessonRing(); return; } const t=sayText(), a=playing?ui.act:V.over?V.over.win:V.cur; put('say',t?`<span class="${a||''}">${fmt(t)}${theirs()&&!hurry?btn('skip','Skip','','sk'):''}</span>`:theirs()&&!hurry?`<span class="${a||''}">${nm(opp(mine(V)))}…${btn('skip','Skip','','sk')}</span>`:''); }
+function drawSay(){ if(!V||ui.home) return; const l=$('#say'), les=G.lesson&&!V.over&&!playing; l.classList.toggle('les',!!les); if(les){ put('say',lessonHTML()); placeLesson(); lessonRing(); return; } const t=sayText(), a=playing?ui.act:V.over?V.over.win:V.cur; put('say',t?`<span class="${a||''}">${fmt(t)}${theirs()&&!hurry?btn('skip','Skip','','sk'):''}</span>`:theirs()&&!hurry?`<span class="${a||''}">${nm(opp(mine(V)))}…${btn('skip','Skip','','sk')}</span>`:''); }
+
+// A lesson's words stand at the top of the panel, so the bay keeps its size from step to step
+function placeLesson(){ const l=$('#say'), d=$('#deck'), r=d.getBoundingClientRect(); l.style.left=r.left+'px'; l.style.width=r.width+'px'; l.style.top=r.top+'px'; const c=l.firstElementChild; d.style.setProperty('--lh',(c?c.offsetHeight:0)+'px'); }
 
 // ---------- cards ----------
 const thumb=(k,id,c='')=>`<i class="th ${c}" data-k="${k}" data-id="${id}"></i>`;
@@ -155,9 +158,9 @@ const youSay=t=>esc(t).replace(/^(\w+)/,v=>({has:'have',goes:'go',pays:'pay',pla
 function idleHTML(){ const w=mine(V), me=live(); if(V.over) return `<div class="i2">${['A','B'].map(x=>`<div><h5>${lampIc(x)} ${nm(x)}: ${V.over[x].sum}</h5>${isleHTML(x)}</div>`).join('')}</div>`;
   const map=`<button class="i2 lk" data-act="plate" data-w="${w}" aria-label="Look at ${isMe(w)?'your':nm(w)+'’s'} island">${isleHTML(w)}</button>`, side=`${dockHTML(w)}`;
   if(!me) return (recap()||'')+`<div class="i3">${map}${side}</div>`;
-  if(V.ph==='take'&&!V.ask) return `${E.open(V.P[w])?`<small class="lb">Still to use</small>${useChips(w)}`:''}<div class="i3">${map}${side}</div>`;
+  if(V.ph==='take'&&!V.ask) return `${!lesTalk()&&E.open(V.P[w])?`<small class="lb">Still to use</small>${useChips(w)}`:''}<div class="i3">${map}${side}</div>`;
   if(V.ph==='boat') return `<p>Two of your beams cross in more squares than you have boats. Tap the squares your boats go to.</p><div class="cx">${E.boatSpots(V,w).map(q=>waterChip(q,w)).join('')}</div>`;
-  return `<p class="nt">Tap a place on the shore, or slide your finger along it, to see its beam.</p><div class="i3">${map}${side}</div>`+(V.night>1&&V.P.A.lamps.length+V.P.B.lamps.length<2?recap():''); }
+  return `${lesTalk()?'':'<p class="nt">Tap a place on the shore, or slide your finger along it, to see its beam.</p>'}<div class="i3">${map}${side}</div>`+(V.night>1&&V.P.A.lamps.length+V.P.B.lamps.length<2?recap():''); }
 function tipsHTML(){ const h=ui.hint&&ui.hint.s===S?ui.hint.list:null; return head(ic('bulb'),live()?'Ideas':'Ideas are for your turn','uninfo')+(!live()?'<p>Wait for your turn, then tap here again.</p>':!h?'<p>Thinking…</p>':h.map((t,n)=>`<button class="tipb ${ui.tip===n?'on':''}" data-act="tip" data-n="${n}">${ic('bulb')}<span><b>${fmt(t.label)}</b><small>${fmt(t.why)}</small>${ui.tip===n?(t.more||[]).map(m=>`<small>${fmt(m)}</small>`).join('')+'<small class="do">'+tipDo(t.a)+'</small>':''}</span></button>`).join('')||'<p>No ideas here.</p>'); }
 // an idea only points: the player does it
 const tipDo=a=>a.t==='end'?'To do it, tap End your turn.':['lamp','boat','place','take'].includes(a.t)?'It glows in the bay. To do it, tap it there.':'To do it, choose it here.';
@@ -167,7 +170,9 @@ function infoHTML(){
 const idleBusy=()=>{ const w=mine(V), l=(V.log||[]).slice(-4); return `<div class="i3"><span class="i2">${isleHTML(w)}</span>${dockHTML(w)}</div>${l.length?`<div class="rc">${l.map(x=>`<p>${logText(x)}</p>`).join('')}</div>`:''}`; };
 const goodsBtn=s=>`<span>${gi(s)}</span>`;
 // what the big button says and whether it works now
-function mainBtn(){ const s=ui.sel, off=t=>btn('go',t,'','main off'), w=mine(V);
+// a step of a lesson that is only to be read: nothing to press but Next
+const lesTalk=()=>{ if(!G.lesson||playing) return false; const s=lstep(); return !!s&&!s.want; };
+function mainBtn(){ if(lesTalk()) return ''; const s=ui.sel, off=t=>btn('go',t,'','main off'), w=mine(V);
   if(V.over) return isTable()?btn('home','Home','','main'):btn('showover','Show the points','','main'); if(!live()) return btn('noop',watching()?'The other device is playing':'Not your turn','','main off','disabled');
   if(!s) return V.ph==='lamp'?off('Choose a place'):V.ph==='boat'?off('Choose a square'):btn('endturn','End your turn','',E.open(V.P[w])?'pl2':'main');
   const a=selAct(), no=!a||E.why(V,a), y=(t,x='')=>no?off(t):btn('go',t,x,'main');
@@ -204,7 +209,7 @@ function fly(f){ if(hurry||RM||document.hidden) return; const box=$('#fx'), sp=s
 let frameK=''; const below=e=>{ const r=e.getBoundingClientRect(); return r.height?r.bottom:0; };
 // the title picture: under the title, above the buttons (beside them on a wide screen)
 function fitHome(){ const h=$('#home'), c=h.querySelector('.col'), t=h.querySelector('.tag'); if(!c||!t) return; const cr=c.getBoundingClientRect(), y=Math.round(t.getBoundingClientRect().bottom+h.scrollTop+6), two=cr.left>innerWidth*.35, f=two?{x:0,y,w:Math.round(cr.left-8),h:innerHeight-y,wide:true}:{x:0,y,w:innerWidth,h:Math.max(120,Math.round(cr.top+h.scrollTop-y-8)),wide:false}, k='home'+JSON.stringify(f); if(k===frameK) return; frameK=k; try{ WD.frame(f); }catch(e){ console.warn(e); } }
-function fitScene(jump){ if(ui.home||!V) return; const y=$('#yard').getBoundingClientRect(), t=$('#tools').children.length?below($('#tools'))+2:y.top, l=$('#say'), b=l.classList.contains('les')?Math.min(y.bottom,l.getBoundingClientRect().top):y.bottom-(wide()?16:24), x=Math.max(0,y.left), r=y.right;
+function fitScene(jump){ if(ui.home||!V) return; const y=$('#yard').getBoundingClientRect(), t=$('#tools').children.length?below($('#tools'))+2:y.top, l=$('#say'), b=y.bottom-(wide()?16:24), x=Math.max(0,y.left), r=y.right;
   const f={x:Math.round(x),y:Math.round(t),w:Math.round(r-x),h:Math.round(b-t),wide:pair()}, k=JSON.stringify(f)+innerWidth+'x'+innerHeight; if(k===frameK&&!jump) return; frameK=k; try{ WD.frame(f); }catch(e){ console.warn(e); } lookK=''; aimView(true); moveLabels(); }
 
 // ---------- glows in the bay ----------
