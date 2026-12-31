@@ -10,5 +10,6 @@
   "rematch": {"host": ["[data-act=menu]", "[data-act=askagain]"], "hostMid": ["[data-act=menu]", "[data-act=askagain]", "[data-act=confirmok]"], "guest": ["[data-act=invjoin]"]},
   "upgrade": {"local": ["[data-act=local]"], "host": ["[data-act=menu]", "[data-act=upgrade]", "[data-act=upgo]"], "guest": ["[data-act=seatpick][data-s=B]"]},
   "settled": "!window.__CL.playing",
-  "table": true
+  "table": true,
+  "alertsRound": "return window.__CL.S.night"
 }

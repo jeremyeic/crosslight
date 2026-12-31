@@ -68,6 +68,8 @@ Points: the ones you have, your buildings', full streets, powers, goals, 1 for e
 
 Nothing is secret but the order of the two card piles. Used goods cards and thrown-away buildings are shuffled again when a pile runs out.
 
+The line is repeated three times at most (4, 12 and 28 seconds after it was sent), because a device never hears its own `Q` line back and the relay keeps only the newest 2,000 messages of a game: a page left open must not push the moves out. If every one of them is lost, the moves still arrive with the log once the first player is done. The number in the line counts within one night only (tests/both.py `waiting` and `lost`).
+
 ## Optional: each has its own switch, any mix works (`x` is a sum of the bits in `E.OPT`)
 | Bit | Name | What it changes |
 |---|---|---|

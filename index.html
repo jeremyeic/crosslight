@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Crosslight">
-<meta name="build" content="20261230-1609-8f1b573c">
+<meta name="build" content="20261230-2051-ee586f3e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -5101,11 +5101,12 @@ function turnAlert(was,N){ if(!isNet()||!G.net.internet||G.oneSeat||G.moves[G.mo
   const k=N.ph==='take'&&!N.over?o+N.night:''; if(k&&acts(was,o)&&G.told===k&&idle(N.P[o])) return; if(k){ G.told=k; saveStore(); }
   ALERT.push(id,N.over?'Crosslight: the game is over':'Crosslight: your turn',N.over?N.over.win?`${G.names[N.over.win]} won, ${N.over[N.over.win].sum} to ${N.over[opp(N.over.win)].sum}.`:`A draw, ${N.over.A.sum} each.`:`Night ${N.night}. ${({keeper:'Choose your keeper.',lamp:'Put a lamp on the shore.',boat:'Send your boats.',storm:'Pay for the storm.'})[N.ph]||(acts(was,o)?`${G.names[w]} is done. Use your lamps and boats.`:'Use your lamps and boats.')}`,alertUrl(o)); }
 function sendMoves(from){ const l=[alertLine(),G.role==='join'&&!G.table&&!G.sentJ&&G.hostSeat?P.msgJ(G):null].filter(Boolean), ch=checksOf(G); for(let i=from;i<G.moves.length;i++) l.push(P.msgM(G,i,ch[i])); if(G.role==='join') G.sentJ=true; sendAll(l); }
-// What this player has made ahead, sent whole every time. Sent again until it has come back from the log
+// What this player has made ahead, sent whole every time, and again after 4, 12 and 28 seconds in case it got lost. Never more often: a device doesn't hear its own line back, and a page
+// left open would fill the game's log. Lost all the same, these moves still reach the other device when the first player is done (placeAhead)
 let aheadAtT=0, aheadN=0; function sendAhead(again){ if(!isNet()||!G.net.internet||!G.q) return; if(!again) aheadN=0; aheadAtT=Date.now()+4000*2**Math.min(aheadN++,4); NET.publish(G.gid,[again?null:alertLine(),P.msgQ(G)].filter(Boolean)); }
-setInterval(()=>{ if(ui.home||!isNet()||!G.q||G.qok===G.q.r||!stack||seatIn(G)!==opp(C().first)||NET.status!=='online'||NET.gid!==G.gid||NET.pending||quiet()||Date.now()<aheadAtT||!aheadAt(G,stack,G.moves.length)&&!E.both(C())) return; sendAhead(true); },1000);
-// The other device's copy of what was made ahead. The higher number counts (of two with the same number the same one everywhere)
-function takeAhead(g,q){ const o=g.q, was=o&&o.m, a=x=>x.m.join('.'); if(o&&(q.r<o.r||q.r===o.r&&a(q)<=a(o))){ if(q.r===o.r&&a(q)===a(o)) g.qok=q.r; return null; } g.q=q; g.qok=q.r; return {from:o&&o.k===q.k&&was.length<q.m.length&&was.every((c,i)=>q.m[i]===c)?was.length:o&&o.k===q.k?-1:0}; }
+setInterval(()=>{ if(aheadN>3||ui.home||!isNet()||!G.q||G.qok===G.q.r||!stack||seatIn(G)!==opp(C().first)||NET.status!=='online'||NET.gid!==G.gid||NET.pending||quiet()||Date.now()<aheadAtT||!aheadAt(G,stack,G.moves.length)&&!E.both(C())) return; sendAhead(true); },1000);
+// The other device's copy of what was made ahead. Within a night the higher number counts (of two with the same number the same one everywhere). Numbers of different nights say nothing about each other: then only what is there for the night on the table stays
+function takeAhead(g,q){ const o=g.q, was=o&&o.m, a=x=>x.m.join('.'), other=o&&o.k!==q.k; if(other?g===G&&stack&&P.aheadKey(P.top(stack))===o.k:o&&(q.r<o.r||q.r===o.r&&a(q)<=a(o))){ if(q.r===o.r&&a(q)===a(o)) g.qok=q.r; return null; } g.q=q; g.qok=q.r; return {from:o&&o.k===q.k&&was.length<q.m.length&&was.every((c,i)=>q.m[i]===c)?was.length:o&&o.k===q.k?-1:0}; }
 function chirp(l){ const out=[]; let c=''; for(const x of l){ if(c&&c.length+1+x.length>120){ out.push(c); c=''; } c=c?c+'\n'+x:x; } if(c) out.push(c); out.forEach(x=>SND.send(x)); }
 function sendAll(l){ if(!l.length) return; if(G.net.internet) NET.publish(G.gid,l); if(G.net.sound&&SND.started) chirp(l); }
 function checksOf(g){ let st=P.fresh(g); return g.moves.map(c=>P.check(P.top(st=P.step(st,c)))); }

@@ -58,6 +58,18 @@ def t_reopen(b):      # moves made ahead survive closing the page, on both sides
 def t_offline(b):
     g = GAMES_['free'][1]; f, s = two(b, g); RELAY.go_down(); s.ev(SAFE); s.wait('!X.playing'); s.ev(SAFE); f.ev(SAFE); time.sleep(1); check('both go on without internet', s.ev('X.G.q.m.length') == 2 and f.ev('X.live()') and s.ev('X.live()')); RELAY.come_up(); check('and see each other’s moves when it comes back', f.wait('X.G.q&&X.G.q.m.length===2', 60) and settle(f, s, t=60), where(f, s))
     RELAY.go_down(); finish(s); finish(f); time.sleep(3.5); RELAY.come_up(); check('both done without internet: the night ends the same on both', settle(f, s, t=70) and f.ev('X.S.night') > g['night'] or f.ev('X.S.ph') == 'storm', where(f, s)); play([f, s], f'X.S.night>{g["night"] + 2}'); check('and play goes on', same(f, s), where(f, s))
+def early(gid): return sum(l.startswith('Q') for t, ms in list(RELAY.msgs.items()) if t.startswith(f'crosslight-{gid}') for m in list(ms) for l in m['message'].split('\n'))
+def t_waiting(b):      # a page that only waits must not fill the game's log on the relay
+    g = GAMES_['free'][0]; f, s = two(b, g); k = early(g['gid']); s.ev(SAFE); s.wait('!X.playing'); settle(f, s); time.sleep(75); n = early(g['gid']) - k; check('a move made ahead is sent once and repeated three times at most, however long the other player takes', 1 <= n <= 4, n)
+    k += n; s.ev(SAFE); s.wait('!X.playing'); check('and the next one still arrives', settle(f, s) and f.ev('X.G.q.m.length') == 2 and early(g['gid']) > k, (where(f, s), early(g['gid']) - k)); play([f, s], f'X.S.night>{g["night"] + 1}'); check('and play goes on', same(f, s), where(f, s))
+def t_lost(b):      # every line about moves made ahead gets lost on the way: they come with the log when the first player is done
+    g = GAMES_['free'][1]; f, s = two(b, g); lost = []
+    def cut(r):
+        t = r.request.post_data or ''; keep = [l for l in t.split('\n') if not l.startswith('Q')]
+        if r.request.method != 'POST' or len(keep) == len(t.split('\n')): r.fallback(); return
+        lost.append(t); r.fallback(post_data='\n'.join(keep)) if keep else r.fulfill(status=200, body='{}', headers={'Access-Control-Allow-Origin': '*'})
+    s.ctx.route('**/crosslight-*', cut); finish(s); time.sleep(1); check('nothing of it reached the other device', len(lost) > 1 and not f.ev('X.G.q&&X.G.q.m.length') and s.ev('X.G.q.m.length') > 1, (len(lost), where(f, s)))
+    finish(f); check('when the first player is done, both have the same table', settle(f, s, t=30) and (f.ev('X.S.night') > g['night'] or f.ev('X.S.ph') != 'take'), where(f, s)); play([f, s], f'X.S.night>{g["night"] + 1}'); check('and play goes on', same(f, s), where(f, s))
 def t_backlate(b):      # the second takes back being done, but nobody hears it, and the first device has ended the night
     g = GAMES_['free'][1]; f, s = two(b, g); finish(s); settle(f, s); s.ctx.set_offline(True); time.sleep(.3); s.ev('X.DO.undo()'); s.wait('!X.playing'); finish(f); check('the night ends on the first device', f.wait(f'X.S.night>{g["night"]}||X.S.ph==="storm"', 12)); time.sleep(1); s.ctx.set_offline(False); check('the second follows when they are back', settle(f, s, t=60), where(f, s)); play([f, s], f'X.S.night>{g["night"] + 1}'); check('and play goes on', same(f, s), where(f, s))
 def t_slow(b):       # everything takes half a second to arrive, and both act as fast as they can
