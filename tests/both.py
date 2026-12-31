@@ -70,6 +70,22 @@ def t_lost(b):      # every line about moves made ahead gets lost on the way: th
         lost.append(t); r.fallback(post_data='\n'.join(keep)) if keep else r.fulfill(status=200, body='{}', headers={'Access-Control-Allow-Origin': '*'})
     s.ctx.route('**/crosslight-*', cut); finish(s); time.sleep(1); check('nothing of it reached the other device', len(lost) > 1 and not f.ev('X.G.q&&X.G.q.m.length') and s.ev('X.G.q.m.length') > 1, (len(lost), where(f, s)))
     finish(f); check('when the first player is done, both have the same table', settle(f, s, t=30) and (f.ev('X.S.night') > g['night'] or f.ev('X.S.ph') != 'take'), where(f, s)); play([f, s], f'X.S.night>{g["night"] + 1}'); check('and play goes on', same(f, s), where(f, s))
+def t_behind(b):      # the first player's device is behind: last night's early moves are still on it when the last lamp and tonight's early move come in together
+    for how in ('offline', 'closed'):
+        g = GAMES_['free'][1]; f, s = two(b, g); finish(s); finish(f); settle(f, s)
+        for _ in range(60):      # on to the next night with early moves on both sides, up to its last lamp
+            if f.ev("X.S.ph==='lamp'&&X.S.P.A.lamps.length+X.S.P.B.lamps.length===5"): break
+            for d in (f, s):
+                if d.ev('X.live()'): d.ev(MOVE); break
+            settle(f, s)
+        first = f.ev('X.S.first'); one, late = (f, s) if f.ev('X.G.mySeat') == first else (s, f); stale = one.ev('X.G.q&&X.G.q.k'); check(f'{how}: five lamps are placed, and last night’s early moves are still known', f.ev("X.S.ph==='lamp'") and stale and late.ev('X.live()'), where(f, s))
+        if how == 'offline': one.ctx.set_offline(True); one.ev("window.dispatchEvent(new Event('offline'))")
+        else: one.p.close()
+        time.sleep(.5); late.ev(MOVE); late.wait("!X.playing&&X.S.ph==='take'"); both_ = late.ev("X.S.apart===''&&X.live()")
+        check(f'{how}: the other places the last lamp and may start', both_, where(late)); late.ev(SAFE); late.wait('!X.playing'); n = late.ev('X.G.q.m.length'); time.sleep(33)
+        if how == 'offline': one.ctx.set_offline(False)
+        else: one.open()
+        check(f'{how}: back again, the device shows tonight’s early move', n == 1 and one.wait(f"X.G&&X.G.q&&X.G.q.k!=='{stale}'&&X.G.q.m.length===1", 45) and settle(one, late, t=20), where(one, late)); play([f, s], f'X.S.night>{one.ev("X.S.night")}'); check(f'{how}: and play goes on', same(f, s), where(f, s)); f.p.close(); s.p.close()
 def t_backlate(b):      # the second takes back being done, but nobody hears it, and the first device has ended the night
     g = GAMES_['free'][1]; f, s = two(b, g); finish(s); settle(f, s); s.ctx.set_offline(True); time.sleep(.3); s.ev('X.DO.undo()'); s.wait('!X.playing'); finish(f); check('the night ends on the first device', f.wait(f'X.S.night>{g["night"]}||X.S.ph==="storm"', 12)); time.sleep(1); s.ctx.set_offline(False); check('the second follows when they are back', settle(f, s, t=60), where(f, s)); play([f, s], f'X.S.night>{g["night"] + 1}'); check('and play goes on', same(f, s), where(f, s))
 def t_slow(b):       # everything takes half a second to arrive, and both act as fast as they can
