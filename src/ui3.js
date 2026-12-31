@@ -54,7 +54,7 @@ const PICK={
   mirror:()=>{ const s=ui.sel; s.mir=true; changed('mirror'); },nomirror:()=>{ const s=ui.sel; s.mir=false; delete s.m; delete s.d; changed('close'); },mirdir:d=>{ const s=ui.sel; s.d=d.d; changed('mirror'); } };
 function setMirror(q){ const s=ui.sel, ok=d=>!E.lampWhy(V,s.w,{p:s.p,m:q,d}); if(!E.beam({p:s.p}).includes(q)){ snd('no'); toast('The mirror must stand in the beam'); return; } if(!ok('l')&&!ok('r')){ snd('no'); toast('There the beam would leave the bay at once'); return; }
   if(s.m===q){ const d=s.d==='l'?'r':'l'; if(ok(d)) s.d=d; } else { s.m=q; s.d=ok('l')?'l':'r'; } changed('mirror'); }
-function go(){ const a=selAct(); if(!live()||!ui.sel) { snd('no'); toast(live()?V.ph==='lamp'?'First tap a place on the shore':'First choose something':'It’s not your turn'); return; } const no=a?whyNot(a):missing(); if(no){ snd('no'); hap('bad'); toast(no); return; } act(a); }
+function go(){ const a=selAct(); if(!live()||!ui.sel) { snd('no'); toast(live()?V.ph==='lamp'?'First tap a place on the shore':'First choose something':bothNow(V)?'You are done for tonight':'It’s not your turn'); return; } const no=a?whyNot(a):missing(); if(no){ snd('no'); hap('bad'); toast(no); return; } act(a); }
 const missing=()=>{ const s=ui.sel; return s.key==='trade'?'Choose what you give and what you get':s.key==='ferry'||s.k==='power'?'Tap your boat, then a square next to it':s.k==='take'||s.k==='new'||s.key==='build'?s.i==null&&s.k==='new'?'Choose one of the buildings':'Choose a street, or the dock':s.k==='keeper'?'Choose one of the two':'Choose your goods'; };
 
 // ---------- a touch in the bay ----------

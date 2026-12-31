@@ -104,6 +104,20 @@ def t_message(b):      # a short message never lies on the shore or the water, w
         r = a.p.evaluate("""async()=>{const X=__CL; X.ui.toastQ=[{t:'This place already has a lamp',p:'',ms:9e5}]; X.render(); await new Promise(r=>setTimeout(r,450)); if(!document.querySelector('.toast')) return ['no message']; const hid=[]; for(const [k,n] of [['place',16],['water',9]]) for(let i=0;i<n;i++){const q=X.WD.at(k==='place'?{k,p:i}:{k,q:i}); if(!q) continue; const e=document.elementFromPoint(q.x,q.y); if(e&&e.closest('.toast')) hid.push(k+i)} document.querySelector('.toast').click(); return hid.concat(X.ui.toastQ.length?['a tap doesn’t close it']:[]);}""")
         if r: bad.append((w, h, r))
     check('a message covers no place on any screen, and a tap closes it', not bad, bad)
+def t_labels(b):       # the labels on the water never touch each other, with the widest ones side by side, on every size and in both views
+    a = Dev(b, 'L'); a.tap('[data-act=local]'); a.wait('X.live()'); play([a], 'X.S.ph==="take"'); a.p.add_style_tag(content='#labels *{transition:none!important}'); bad = []
+    a.ev('''(()=>{ const H=X.E.HOUSES, D=X.E.DRIFT, by=n=>Object.keys(H).filter(h=>H[h].cost.length===n), g=D.findIndex(s=>s.length===3), w=[5,4,3].flatMap(n=>by(n).slice(0,2)); X.S.P.A.lamps=[0,1,2].map(p=>({p})); X.S.P.B.lamps=[6,7,8].map(p=>({p})); X.S.water=X.S.water.map((_,q)=>q%4===3&&g>=0?{g}:{h:w[q%w.length]}); X.render(); return w.length; })()''')
+    for view in ('flat', 'bay'):
+        a.ev(f"(X.setView('{view}'),1)"); time.sleep(1.5)
+        for w, h in [(402, 874), (375, 667), (360, 640), (466, 678), (669, 950), (951, 669), (844, 390), (844, 292), (834, 1194), (1440, 900)]:
+            a.p.set_viewport_size({'width': w, 'height': h}); time.sleep(1.1); a.ev('(X.render(),1)')
+            r = a.p.evaluate('''()=>{ const l=[...document.querySelectorAll('#labels .wl')].map(e=>{ const r=e.getBoundingClientRect(), f=+getComputedStyle(e).getPropertyValue('--f'), u=e.closest('.slim')?.9:1.2, m=/[uv]B/.test(e.className)?3*u*f:/[uv]A/.test(e.className)?1.6*u*f:0; return [r.left-m,r.right+m,r.top,r.bottom]; }), out=[]; for(let i=0;i<l.length;i++) for(let j=i+1;j<l.length;j++){ const [a,b]=[l[i],l[j]], x=Math.min(a[1],b[1])-Math.max(a[0],b[0]), y=Math.min(a[3],b[3])-Math.max(a[2],b[2]); if(x>.5&&y>.5) out.push([i,j,+x.toFixed(1)]); } return l.length<9?['only '+l.length]:out; }''')
+            if r: bad.append((view, w, h, r[:4]))
+    check('no label on the water touches another', not bad, bad); a.ev("(X.S.P.A.bag=1,X.S.P.B.bag=1,X.S.P.A.w=10,X.S.P.A.g=11,X.S.P.B.c=12,X.S.P.B.p=10,X.render(),1)"); bad = []
+    for w, h in [(360, 640), (375, 667), (402, 874), (466, 678), (844, 390)]:
+        a.p.set_viewport_size({'width': w, 'height': h}); time.sleep(.6); a.ev('(X.render(),1)'); r = a.p.evaluate("()=>[...document.querySelectorAll('.pl')].map(e=>{const b=e.getBoundingClientRect(),l=e.querySelector('.nu').lastElementChild.getBoundingClientRect();return +(l.right-b.right+2).toFixed(1)}).filter(x=>x>0)")
+        if r: bad.append((w, h, r))
+    check('a player’s goods stay inside their plate', not bad, bad)
 def t_undoall(b):      # Undo goes back to the start of one's turn, but never past a card that was turned over
     a = Dev(b, 'U'); a.tap('[data-act=local]'); a.wait('X.live()'); play([a], 'X.S.night>=3&&X.S.ph==="take"'); n = 0     # no more than 200 in one game, so not for ever
     for _ in range(300):

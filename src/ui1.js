@@ -150,7 +150,7 @@ function jump(){ tok++; Q.length=0; playing=false; hurry=false; ui.cap=''; ui.ac
 // Play out what has just happened: a list of states, each with the events (fx) to be shown
 function show(l){ S=tableNow(); if(l&&l.length) Q.push(...l); else { S.fx=[]; Q.push(S); } saveStore(); pump(); }
 // Something the other player did while this one is still busy: the table changes, but nothing is held up, no choice is lost and the view stays where it is. l: the states, w: whose
-let noteT=0; function aside(l,w){ S=tableNow(); saveStore(); const t=l.map(st=>(st.log||[]).filter(x=>x.w===w&&x.v===st.v).map(x=>x.t.replace(/\.$/,'')).join(', ')).filter(Boolean), fx=l.flatMap(st=>st.fx); if(fx.some(f=>f.k==='turn'||f.k==='done')) t.push('is done');
+let noteT=0; function aside(l,w){ S=tableNow(); saveStore(); const t=l.map(st=>(st.log||[]).filter(x=>x.w===w&&x.v===st.v).map(x=>x.t.replace(/\.$/,'').replace(/^(builds the .+?) for .*$/,'$1')).join(', ')).filter(Boolean), fx=l.flatMap(st=>st.fx); if(fx.some(f=>f.k==='turn'||f.k==='done')) t.push('is done');
   if(t.length){ ui.note={w,t:t.slice(-2).join(', ')}; clearTimeout(noteT); noteT=setTimeout(()=>{ ui.note=null; if(V&&!ui.home) put('sky',skyHTML()); },prefs.fast?2200:3600); }
   if(playing){ put('sky',skyHTML()); return; } V=S; keepSel(); WD.sync(model(V),{quiet:true}); render(); showGhost(); const f=fx.find(f=>(f.k==='gain'||f.k==='build')&&f.w===w); if(f) snd('tap'); fx.filter(f=>(f.k==='gain'||f.k==='lose')&&f.w===w).forEach(fly); after(); }
 // The events of a move that was made ahead have been seen already. What is new when it takes its place: the morning, and the rest of a goal's points if this player was the first

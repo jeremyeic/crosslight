@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Both players use their lamps and boats at the same time: the hard cases, on two or three real pages. both.py [test names]
 The positions in both_games.json come from both_find.js: each one stops right after the last lamp or boat of a night.
-OLD=<folder with an older copy of the site> plays old against new (test 'old')."""
+OLD=<folder with an older copy of the site> plays old against new (test 'old'). VIEW=bay runs it all in the 3D bay instead of Simple view."""
 import functools, http.server, json, os, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import e2e; from e2e import *
@@ -10,7 +10,7 @@ other = lambda w: 'B' if w == 'A' else 'A'
 def saved(g, seat, **k):      # the same game, saved on a device that has this seat
     host = seat == 'A' and not k.get('table'); return {**dict(gid=g['gid'], created=1, updated=int(time.time() * 1000), set='a', x=g['x'], names={'A': 'Ann', 'B': 'Ben'}, moves=g['moves'], role='host' if host else 'join', hostSeat='A', mySeat=None if k.get('table') else seat, oneSeat=None, net={'internet': True, 'sound': False}, joined=True, sentJ=True, exp={}, known=True), **k}
 def put(b, g, seat, name=None, url=None, prefs='', **k):
-    d = Dev(b, name or ('Ann' if seat == 'A' else 'Ben'), prefs); d.p.close(); G = json.dumps(saved(g, seat, **k)); d.ctx.add_init_script(f"if(!localStorage.getItem('crosslight.games')&&location.protocol!=='about:'){{localStorage.setItem('crosslight.games',JSON.stringify({{'{g['gid']}':{G}}}));localStorage.setItem('crosslight.cur','\"{g['gid']}\"')}}")
+    d = Dev(b, name or ('Ann' if seat == 'A' else 'Ben'), prefs + (',"view":"bay"' if os.environ.get('VIEW') == 'bay' else '')); d.p.close(); G = json.dumps(saved(g, seat, **k)); d.ctx.add_init_script(f"if(!localStorage.getItem('crosslight.games')&&location.protocol!=='about:'){{localStorage.setItem('crosslight.games',JSON.stringify({{'{g['gid']}':{G}}}));localStorage.setItem('crosslight.cur','\"{g['gid']}\"')}}")
     was = e2e.URL; e2e.URL = url or NEW
     try: d.open()
     finally: e2e.URL = was
@@ -40,6 +40,12 @@ def t_together(b):
     k = f.ev('X.S.night'); finish(f); check('when the first is done too, the night ends on both', f.wait(f'X.S.night>{k}||X.S.ph==="storm"') and s.wait(f'X.S.night>{k}||X.S.ph==="storm"') and settle(f, s), where(f, s)); check('the moves are in the log in the old order', f.ev('X.G.moves.join()') == s.ev('X.G.moves.join()')); play([f, s]); check('and the game goes on to the end', f.ev('!!X.S.over') and same(f, s), where(f, s))
 def t_button(b):      # something is chosen and you read about something else: the button says what it is for
     g = GAMES_['free'][1]; f, s = two(b, g); f.ev(USE); name = f.ev("X.E.PLACES[X.S.lay[X.ui.sel.p]].name"); check('nothing extra while you look at what you chose', f.p.locator('[data-act=go] small').count() == 0); f.ev(f"(X.tapSpot({{k:'place',p:X.S.P['{other(g['first'])}'].lamps[0].p}}),1)"); q = '#acts [data-act=go]'; check('the button names the chosen place', name in txt(f, q + ' small'), (name, txt(f, '#acts'))); check('in the button’s own colour', f.ev(f"getComputedStyle(document.querySelector('{q} small')).color===getComputedStyle(document.querySelector('{q}')).color"))
+def t_small(b):       # small phones, long names, everything in the store: nothing leaves the bar at the top, and the name can be read
+    g = GAMES_['free'][1]; f, s = two(b, g, names={'A': 'Wilhelma', 'B': 'Bartmomo'}); finish(s); settle(f, s); f.ev("(['A','B'].forEach(w=>Object.assign(X.S.P[w],{bag:1,w:10,g:4,c:11,p:2})),X.render(),1)"); bad = []
+    for w, h in [(360, 640), (375, 667), (402, 874), (466, 678), (669, 950), (844, 390), (844, 292)]:
+        f.p.set_viewport_size({'width': w, 'height': h}); time.sleep(.6); f.ev('(X.render(),1)'); r = f.p.evaluate('''()=>[...document.querySelectorAll('.pl')].map(e=>{ const b=e.getBoundingClientRect(), l=e.querySelector('.nu').lastElementChild.getBoundingClientRect(), n=e.querySelector('.nm>b'), p=e.querySelector('.n-point').getBoundingClientRect(); return [+(l.right-b.right+2).toFixed(1), +(p.right-b.right).toFixed(1), Math.round(n.clientWidth), n.textContent]; }).filter(x=>x[0]>0||x[1]>0||x[2]<(x[3]==='You'?20:38))''')
+        if r: bad.append((w, h, r))
+    check('the top bar holds everything, with a long name and done', not bad, bad)
 def t_firstdone(b):      # the first finishes while the second is still busy
     g = GAMES_['free'][2]; f, s = two(b, g); s.ev(SAFE); settle(f, s); sel = s.ev(USE); finish(f)
     check('the first is done', settle(f, s) and not f.ev('X.live()'), where(f, s)); check('the second’s moves are in the log now', s.ev('X.G.moves.slice(-1)[0]') == s.ev('X.G.q.m.slice(-1)[0]') and not s.ev('X.bothNow(X.S)'), where(f, s)); check('their choice is still there', s.ev('JSON.stringify(X.ui.sel)') == sel, (sel, s.ev('X.ui.sel'))); check('and they can still take back their own', s.ev('X.live()') and s.p.locator('.btn.un:not(.off)').count() == 1); h = s.ev('X.G.moves.length'); s.tap('[data-act=undo]'); check('which works', settle(f, s) and s.ev('X.G.moves.length') == h + 1 and s.ev('X.live()'), where(f, s))
@@ -65,7 +71,7 @@ def t_boats(b):      # both can move a boat: this night is played in turns
     for g in GAMES_['boats']:
         f, s = two(b, g); check(f'night {g["night"]}: only the first may use lamps and boats', f.ev('X.live()') and not s.ev('X.live()') and f.ev("X.S.apart==='boats'"), where(f, s)); check('the other one is told why', 'take turns' in txt(s, '#say'), txt(s, '#say')); finish(f); check('then the other', settle(f, s) and s.wait('X.live()'), where(f, s)); play([f, s], f'X.S.night>{g["night"]}||!!X.S.over'); check('and play goes on', same(f, s)); f.ctx.close(); s.ctx.close()
 def t_pile(b):
-    for g in GAMES_['pile'][:2]: f, s = two(b, g); check(f'night {g["night"]}, a pile runs out: in turns', f.ev('X.live()') and not s.ev('X.live()'), where(f, s)); play([f, s]); check('to the end', f.ev('!!X.S.over') and same(f, s)); f.ctx.close(); s.ctx.close()
+    for g in GAMES_['pile'][:2]: f, s = two(b, g); check(f'night {g["night"]}, a pile runs out: in turns', f.ev('X.live()') and not s.ev('X.live()') and 'take turns' in txt(s, '#say'), (where(f, s), txt(s, '#say'))); play([f, s]); check('to the end', f.ev('!!X.S.over') and same(f, s)); f.ctx.close(); s.ctx.close()
 def t_power(b):      # the first player wins the power to move boats while the second has moved one already
     for g in GAMES_['power']:
         f, s = two(b, g); w = g['first']; z = other(w); mv = s.ev("X.E.legal(X.S).filter(a=>a.t==='ferry'||a.t==='place'&&X.S.lay[a.p]==='ferry')"); check('the second can move a boat', bool(mv)); s.p.evaluate('a=>__CL.act(a)', mv[0]); settle(f, s); q = f.ev("X.E.legal(X.S).find(a=>a.t==='take'&&X.S.water[a.q]&&X.S.water[a.q].h==='b3'&&typeof a.r==='number')")
