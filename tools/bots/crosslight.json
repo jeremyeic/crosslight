@@ -11,5 +11,6 @@
   "upgrade": {"local": ["[data-act=local]"], "host": ["[data-act=menu]", "[data-act=upgrade]", "[data-act=upgo]"], "guest": ["[data-act=seatpick][data-s=B]"]},
   "settled": "!window.__CL.playing",
   "table": true,
-  "alertsRound": "return window.__CL.S.night"
+  "alertsRound": "return window.__CL.S.night",
+  "probe": "const X=window.__CL,G=X.G,S=X.S; return {told:G.told||null,night:S.night,ph:S.ph,first:S.first,done:S.done,seat:G.mySeat,q:G.q||null,qok:G.qok===undefined?null:G.qok,n:G.moves.length,last:G.moves.slice(-6)}"
 }
