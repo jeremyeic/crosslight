@@ -113,8 +113,9 @@ def t_take(b):
         if len(done) == 2: break
         play([a], 'X.S.ph==="take"&&X.live()'); new = 'plain' in done
         if a.ev('X.S.ph==="take"&&X.live()&&!X.S.ask&&!!' + some(new)):
-            h = a.ev(H); k = a.ev('X.G.moves.length'); a.ev('X.act(' + some(new) + ')'); a.wait('X.live()||X.S.over', 30); a.tap('[data-act=undo]')
-            if new: check('a move that turned over a card stays, and the game says so', a.ev('X.ui.toastQ.some(q=>/New cards/.test(q.t))') and a.ev('X.G.moves.length') > k and a.ev(H) != h, where(a)); done.add('new')
+            h = a.ev(H); k = a.ev('X.G.moves.length'); q = a.ev('X.G.q?X.G.q.r:0'); c = a.ev('X.P.encode(' + some(new) + ')'); a.ev('X.act(' + some(new) + ')'); a.wait('X.live()||X.S.over', 30); a.tap('[data-act=undo]')
+            kept = f'(m=>!m.includes("u")&&(m.includes("{c}")||!!X.G.q&&X.G.q.r>{q}&&X.G.q.m.includes("{c}")))(X.G.moves.slice({k}))'      # in the log, or (going second) among the moves made ahead
+            if new: check('a move that turned over a card stays, and the game says so', a.ev('X.ui.toastQ.some(q=>/New cards/.test(q.t))') and a.ev(kept) and a.ev(H) != h, (a.ev('X.S.first'), c, where(a))); done.add('new')
             else: check('undo against the computer comes back to your own last turn', a.wait(f'X.live()&&{H}==="{h}"'), where(a)); a.p.close(); a.open(); check('and survives closing the page', a.wait('X.live()') and a.ev(H) == h); done.add('plain')
         else: a.ev(MOVE); a.wait('X.live()||X.S.over', 30)
         if a.ev('!!X.S.over'): break
