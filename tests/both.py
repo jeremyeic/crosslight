@@ -118,6 +118,17 @@ def t_ai(b):      # the computer uses its lamps and boats while you do
 def t_alerts(b):      # nobody is told twice, and nobody is forgotten
     g = GAMES_['free'][1]; al = {'A': 'annalert', 'B': 'benalert'}
     f, s = two(b, g, prefs=',"alerts":true', alertIds=al); f.p.close(); time.sleep(1.5); k = len(RELAY.alerts); s.ev(SAFE); s.wait('!X.playing'); s.ev(SAFE); s.wait('!X.playing'); time.sleep(.8); check('no alert while both are busy', len(RELAY.alerts) == k, RELAY.alerts[k:]); finish(s); time.sleep(1); new = RELAY.alerts[k:]; check('one when the other is done and waits', len(new) == 1 and 'is done' in new[0]['message'], new); f.open(); s.p.close(); time.sleep(4.6); k = len(RELAY.alerts); finish(f); f.wait(f'X.S.night>{g["night"]}||X.S.ph==="storm"', 12); time.sleep(1.2); new = RELAY.alerts[k:]; print('    ', where(f), [x['message'] for x in new]); need = f.ev(f"X.acts(X.S,'{other(g['first'])}')"); check('and one when the night has ended and it is their turn', len(new) == (1 if need else 0), new)
+def t_nearby(b):      # in the app, beside each other: whoever leaves before doing anything hears that the other one is done
+    # The app's side is a stand-in: it only keeps what the page sends. `looks`: is the first player looking at the game when the night's lamps are all placed?
+    g = GAMES_['free'][1]; w = g['first']; before = dict(g, moves=g['moves'][:-1]); last = g['moves'][-1]
+    BRIDGE = f"window.__sent=[];window.webkit={{messageHandlers:{{nearby:{{postMessage:o=>__sent.push(o)}},app:{{postMessage(){{}}}}}}}};if(location.protocol!=='about:'){{localStorage.setItem('near.gids','[\"{g['gid']}\"]');localStorage.setItem('near.hosts','[\"{g['gid']}\"]')}}"
+    said = lambda d: d.ev("__sent.filter(o=>o.op==='alert').map(o=>o.alert.message)")
+    for looks in (True, False):
+        s = Dev(b, 'Ben', ',"alerts":true'); s.p.close(); s.ctx.add_init_script(BRIDGE + f";if(location.protocol!=='about:'&&!localStorage.getItem('crosslight.games')){{localStorage.setItem('crosslight.games',JSON.stringify({{'{g['gid']}':{json.dumps(saved(before, other(w), alertIds={'A': 'annalert', 'B': 'benalert'}))}}}));localStorage.setItem('crosslight.cur','\"{g['gid']}\"')}}")
+        s.open(); s.wait('X.G&&X.S&&!X.playing'); s.ev(f"__near.status('{g['gid']}','online',1,true)"); time.sleep(4.3); how = 'looking' if looks else 'not looking'
+        s.ev(f"__near.here('{g['gid']}','{w}','{'h' if looks else 'g'}')"); check(f'{how}: the last lamp is still to be placed', s.ev("X.S.ph==='lamp'&&X.live()"), where(s)); s.p.evaluate('c=>__CL.act(__CL.P.decode(c))', last); s.wait('!X.playing'); time.sleep(.5)
+        check(f'{how}: the first alert goes to the app, which shows it only to somebody who isn’t looking', len(said(s)) == 1 and 'is done' not in said(s)[0], said(s)); s.ev(f"__near.here('{g['gid']}','{w}','g')"); finish(s); time.sleep(.5); new = said(s)[1:]
+        check(f'{how}: ' + ('one more when the other is done, because the first was never shown' if looks else 'no second one the same night'), len(new) == 1 and 'is done' in new[0] if looks else not new, new); s.p.close()
 def t_old(b):      # a device with the copy from before
     folder = os.environ.get('OLD'); 
     if not folder: print('     OLD not set: skipped'); return
