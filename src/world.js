@@ -19,7 +19,11 @@ const WORLD = (() => {
 
   // ---------- tweens: one per name, so a new target always replaces the old one ----------
   const tw = new Map(); let waits = [];
-  const wake = ms => { busy = max(busy, now() + ms); };
+  // To spare the battery: lamps, boats and the view always move at full speed, but the water alone is drawn 30 times a second, 20 when nobody has touched the screen for a moment (PACE: ms without
+  // a touch or a change, ms between pictures), less after a while or behind a menu, and after NAPAT the picture rests. Any touch, key or change wakes it. In between the page sleeps on a timer
+  const PACE = [[20000, 66], [4000, 50], [0, 33]], NAPAT = 60000; let lively = 0, nap = 0, covered = () => false; const unnap = () => { if (nap) { clearTimeout(nap); nap = 0; raf = requestAnimationFrame(loop); } };
+  const wake = ms => { busy = max(busy, now() + ms); lively = now(); unnap(); }, acting = () => now() < busy || tw.size > 0, every = () => { const calm = now() - lively, c = covered(); return still || calm > (c ? NAPAT / 6 : NAPAT) ? 0 : c ? 100 : PACE.find(p => calm >= p[0] || !p[0])[1]; };      // every: 0 is rest
+  const touched = () => { const far = now() - lively > PACE[1][0]; lively = now(); if (far) unnap(); };
   function run(key, ms, f, done, delay = 0){ if (still || !live() || ms <= 0) { tw.delete(key); f && f(1); done && done(); dirty = true; return; } tw.set(key, {t0: now() + delay, ms, f, done}); wake(ms + delay + 60); }
   function tick(t){ for (const [k, w] of [...tw]) { if (tw.get(k) !== w || t < w.t0) continue; const x = min(1, (t - w.t0) / w.ms); if (x >= 1) tw.delete(k); w.f && w.f(x); if (x >= 1 && w.done) w.done(); } }
   const wait = ms => { if (!live()) return Promise.resolve(); if (still) ms = min(ms, 200); return new Promise(res => { let id = 0; const f = () => { clearTimeout(id); waits = waits.filter(x => x !== f); res(); }; id = setTimeout(f, ms); waits.push(f); }); };      // by the clock, so a stopped picture never holds the page up
@@ -524,8 +528,8 @@ const WORLD = (() => {
     { const on = D && WHO.some(w => D.P[w].lamps.some(l => l.p === D.fog)), h = D && on ? LAMPAT(D.fog) : null; X.fog.uniforms.uHole.value = h ? [h.x, PAD + .2, h.z, 1] : [0, 0, 0, 0]; }      // a lamp in the fog burns a small opening into it
     if (X.mapDirty || X.free || GH.on !== X.ghWas) { X.mapDirty = false; X.ghWas = GH.on; fill(X.mapBeams, B, bf); const BL = []; for (const w2 of WHO) (D ? D.P[w2].lamps : []).forEach((l, i) => { const s = LA[w2][i], a = LAMPAT(l.p); if (s) BL.push([a.x, a.z, .8, .8, TEAM[w2].b, s.on * lerp(.8, .25, s.use)]); }); for (const l of X.lanterns) BL.push([l[0], l[2] + .06, .34, .42, '#ffb35a', .22]); D && D.lay.forEach((_, p) => { const a = PLACE(p); BL.push([a.x + a.dx * .42, a.z + a.dz * .42, .4, .4, '#ffb35a', p === D.fog ? .05 : .2]); }); fill(X.mapBlobs, BL, (A, i, b) => { const c = col(b[4]); A.aA.setXYZW(i, b[0], b[1], b[2], b[3]); A.aC.setXYZW(i, c[0], c[1], c[2], b[5]); }); gl.setRenderTarget(X.mapRT); gl.setClearColor(0, 1); gl.clear(); gl.render(X.mapScene, cam); gl.setRenderTarget(null); }
     if (S.drawn < 2) { for (let i = 0; i < 9 && shade(1e9); i++); } else if (shade(SLICE)) dirty = true;      // the first pictures whole, later ones in slices
-    if (!still && level !== 'low' && time > smokeAt) { smokeAt = time + .7; const l = [...O.values()].filter(m => m.b.smoke && m.b.smoke.length && m.o.k > .9); if (l.length) { const b0 = busy; for (let i = 0; i < min(4, l.length); i++) gust(l[floor(Math.random() * l.length)], P); busy = b0; } }
-    if (bitEnd < time) X.bits.visible = false; X.rain.visible = U.uRain.value > .02; if (mood === 'storm') thunder(); gl.render(scene, cam); S.calls = gl.info.render.calls; S.tris = gl.info.render.triangles; gl.info.reset(); S.ms = performance.now() - t0; if (!S.drawn++) S.first = performance.now();
+    if (!still && level !== 'low' && time > smokeAt) { smokeAt = time + .7; const l = [...O.values()].filter(m => m.b.smoke && m.b.smoke.length && m.o.k > .9); if (l.length) { const b0 = busy, l0 = lively; for (let i = 0; i < min(4, l.length); i++) gust(l[floor(Math.random() * l.length)], P); busy = b0; lively = l0; } }
+    if (bitEnd < time) X.bits.visible = false; X.rain.visible = U.uRain.value > .02; if (mood === 'storm') { const l0 = lively; thunder(); lively = l0; } gl.render(scene, cam); S.calls = gl.info.render.calls; S.tris = gl.info.render.triangles; gl.info.reset(); S.ms = performance.now() - t0; if (!S.drawn++) S.first = performance.now();
   }
   let boltAt = 0; function thunder(){ if (time < boltAt || still) return; boltAt = time + 2.2 + Math.random() * 3.4; const k = .5 + Math.random() * .6; run('bolt', 620, t => { const f = t < .12 ? t / .12 : t < .3 ? 1 - (t - .12) / .18 * .8 : t < .38 ? .2 + (t - .3) / .08 * .6 : .8 * (1 - (t - .38) / .62); U.uFlash.value = f * k * .55; X.sky.uniforms.uBolt.value = f * k; }, () => { U.uFlash.value = 0; X.sky.uniforms.uBolt.value = 0; }); }
 
@@ -533,12 +537,17 @@ const WORLD = (() => {
   const jobs = []; function pump(ms){ const t = performance.now(); let n = 0; while (jobs.length && (n === 0 || performance.now() - t < ms)) { try { if (jobs[0].next().done) jobs.shift(); } catch (e) { oops(e, 'job'); jobs.shift(); working = false; } n++; } }
   let judged = 0, sum = 0, skip = 30, hot = 0;
   function judge(gap, act){ if (level !== 'auto' || !act || q === 0 || jobs.length) { skip = max(skip, 4); return; } if (skip > 0) { skip--; return; } if (gap > 250) return; sum += gap; if (++judged < 40) return; const a = sum / judged; sum = judged = 0; if (a > 21) { if (++hot >= 2) { hot = 0; setQ(q - 1); } } else hot = 0; }      // only ever lowers the sharpness, and only from steady running
-  function start(){ if (raf || !gl || lost || paused || held || document.hidden) return; last = 0; skip = 20; raf = requestAnimationFrame(loop); }
-  function stop(){ if (raf) cancelAnimationFrame(raf); raf = 0; }
-  function loop(t){
-    raf = 0; if (!gl || lost || paused || document.hidden) return; raf = requestAnimationFrame(loop); const gap = t - last; if (last && gap < 12) return; if (jobs.length) { pump(6); if (!ready) { last = t; return; } dirty = true; } if (!ready) return;
-    const act = now() < busy || tw.size > 0; if (still && !act && !dirty) { last = t; return; } if (!act && !dirty && last && gap < 30) return;      // only the water moves: every other frame is enough
-    const dt = last ? min(.05, gap / 1000) : .016; judge(gap, act); last = t; dirty = false; try { draw(dt); } catch (e) { oops(e, 'draw'); }
+  function start(){ if (raf || !gl || lost || paused || held || document.hidden) return; clearTimeout(nap); nap = 0; last = 0; skip = 20; lively = now(); raf = requestAnimationFrame(loop); }
+  function stop(){ if (raf) cancelAnimationFrame(raf); clearTimeout(nap); raf = nap = 0; }
+  function loop(t){ raf = 0; if (!gl || lost || paused || held || document.hidden) return; one(t); next(); }
+  function next(){
+    if (raf || nap || lost || paused || held) return; if (!ready || jobs.length || dirty || acting()) { raf = requestAnimationFrame(loop); return; }
+    const e = every(); nap = setTimeout(() => { nap = 0; if (e || dirty || jobs.length || acting() || every()) { if (!raf) raf = requestAnimationFrame(loop); } else next(); }, e ? max(0, e - (performance.now() - last) - 9) : 250);
+  }
+  function one(t){
+    const gap = t - last; if (last && gap < 12) return; if (jobs.length) { pump(6); if (!ready) { last = t; return; } dirty = true; } if (!ready) return;
+    const act = acting(), e = every(); if (!act && !dirty && (!e || last && gap < e - 4)) { if (!e) last = t; return; }
+    const dt = last ? min(act ? .05 : .12, gap / 1000) : .016; judge(gap, act); last = t; dirty = false; try { draw(dt); } catch (e) { oops(e, 'draw'); }
   }
   function setQ(n){ q = n; dpr = min(self.devicePixelRatio || 1, level === 'low' ? 1.5 : [1.25, 1.6, 2][q]); size(); skip = 20; dirty = true; wake(100); }
   const size = () => { if (gl && !lost && W > 1) { gl.setPixelRatio(dpr); gl.setSize(W, H, false); } };
@@ -622,9 +631,10 @@ const WORLD = (() => {
   function plotsTo(pl){ const p = pl && pl.length ? pl : [3, 4, 5]; if (p.join() === PL.join()) return; PL = p.slice(); stale(); if (built || jobs.length) jobs.push((function* (){ for (const w of WHO) if (!X.isle || !X.isle[w] || X.isle[w].pl !== PL.join()) yield* makeIsle(w); present(true); })()); }
   function sync(m, o = {}){ if (!m) return; const f = () => { plotsTo(m.plots); const fresh = !D; D = take(m); Mo = {...m}; const q0 = !!o.quiet || fresh || still || !live(); setMood(moodOf(m), q0 ? GH.on && !fresh ? 900 : 0 : 1300); fogTo(D.fog, q0); calm = q0 || calm; present(q0); if (V.mode !== 'home') X.free = null; moved(); start(); }; if (!built) { WANT = f; const pl = m.plots; if (pl && pl.join() !== PL.join()) { PL = pl.slice(); stale(); } return; } if (V.mode === 'home') { X.kept = f; return; } f(); }
   function init(cv, o = {}){
-    canvas = cv || document.getElementById('world'); still = !!o.still; onMove = o.onMove || null; onLost = o.onLost || null; level = o.gfx || 'auto'; T = self.THREE; if (gl) { gfx(level); return true; } if (!T) throw new Error('THREE is missing'); if (!canvas) throw new Error('no canvas');
+    canvas = cv || document.getElementById('world'); still = !!o.still; onMove = o.onMove || null; onLost = o.onLost || null; covered = o.covered || covered; level = o.gfx || 'auto'; T = self.THREE; if (gl) { gfx(level); return true; } if (!T) throw new Error('THREE is missing'); if (!canvas) throw new Error('no canvas');
     gl = new T.WebGLRenderer({canvas, antialias: true, alpha: false, stencil: false, powerPreference: 'high-performance'}); if (!gl.getContext()) { gl = null; throw new Error('no WebGL'); } gl.outputColorSpace = T.LinearSRGBColorSpace; gl.toneMapping = T.NoToneMapping; gl.autoClear = true; gl.setClearColor(0x0e1a33, 1); gl.info.autoReset = false; scene = new T.Scene(); scene.matrixWorldAutoUpdate = false; cam = new T.Camera(); cam.matrixAutoUpdate = false; cam.matrixWorldAutoUpdate = false;
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; stop(); settle(); X.lostAt = setTimeout(() => { if (lost && onLost) try { onLost(); } catch (_) {} }, 4000); }); canvas.addEventListener('webglcontextrestored', () => { lost = false; clearTimeout(X.lostAt); X.mapDirty = true; sj = null; X.shadeBay = 2; for (const w of WHO) if (X.isle && X.isle[w]) X.isle[w].dirty = 2; setQ(q); start(); });
+    for (const e of ['pointerdown', 'pointermove', 'keydown', 'wheel']) self.addEventListener(e, touched, {passive: true, capture: true});
     document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); settle(); } else { dirty = true; start(); } }); if (self.ResizeObserver) { X.ro = new ResizeObserver(() => { const w = W, h = H, l = box.left, t = box.top; measure(); if (w !== W || h !== H || l !== box.left || t !== box.top) { size(); stale(); moved(); start(); } }); X.ro.observe(canvas); }
     measure(); setQ(level === 'low' ? 1 : 2); stale(); jobs.push(build()); start(); return true;
   }
@@ -643,5 +653,5 @@ const WORLD = (() => {
 
   return {init, gfx, resize, pause, frame, look, seat, sync, play, rush, ghost, mark, hit, at, thumb, home, probe: () => ({calls: S.calls, tris: S.tris, ms: +S.ms.toFixed(1), dpr}), get onThumb(){ return onThumb; }, set onThumb(f){ onThumb = f; }, get ready(){ return ready; },
     // for the tests: a clock that can be held, one frame by hand, the numbers of the last frame
-    _t: {X, U, S, V, O, LA, GH, D: () => D, tw, baked, MOOD, get gl(){ return gl; }, get jobs(){ return jobs.length + queue.length; }, get mood(){ return mood; }, pose, layout, spots, ground, horizon, legs, poolList, setMood, hold(x){ if (x) { clock = now(); held = true; stop(); } else { clock = null; held = false; start(); } }, setTime(t){ time = t; }, step(dt = .016){ if (clock != null) clock += dt * 1000; if (ready && !lost) draw(dt); }, info: () => ({calls: S.calls, tris: S.tris, dpr, q, drawn: S.drawn, rebuilds: S.rebuilds, tex: gl && gl.info.memory.textures, geos: gl && gl.info.memory.geometries, progs: gl && gl.info.programs.length, err: S.err && String(S.err.stack || S.err)})}};
+    _t: {X, U, S, V, O, LA, GH, D: () => D, tw, baked, MOOD, get gl(){ return gl; }, get jobs(){ return jobs.length + queue.length; }, get mood(){ return mood; }, pose, layout, spots, ground, horizon, legs, poolList, setMood, hold(x){ if (x) { clock = now(); held = true; stop(); } else { clock = null; held = false; start(); } }, setTime(t){ time = t; }, age(ms){ lively = now() - ms; }, step(dt = .016){ if (clock != null) clock += dt * 1000; if (ready && !lost) draw(dt); }, info: () => ({calls: S.calls, tris: S.tris, dpr, q, drawn: S.drawn, rebuilds: S.rebuilds, tex: gl && gl.info.memory.textures, geos: gl && gl.info.memory.geometries, progs: gl && gl.info.programs.length, err: S.err && String(S.err.stack || S.err)})}};
 })();
